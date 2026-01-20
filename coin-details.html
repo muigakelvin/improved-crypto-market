@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Coin Details - CryptoTracker</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        * {
+            font-family: 'Inter', sans-serif;
+        }
+        .mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        .bg-gradient-crypto {
+            background: linear-gradient(135deg, #1a1d29 0%, #2d3748 100%);
+        }
+        .glass-effect {
+            background: rgba(45, 55, 72, 0.8);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .crypto-green { color: #00d395; }
+        .crypto-red { color: #ff6b6b; }
+        .crypto-blue { color: #3b82f6; }
+        .crypto-amber { color: #f59e0b; }
+        .hover-glow:hover {
+            box-shadow: 0 0 20px rgba(59, 130, 246, 0.3);
+            transform: translateY(-2px);
+            transition: all 0.3s ease;
+        }
+        .chart-container {
+            height: 400px;
+        }
+        .indicator-button.active {
+            background-color: #3b82f6;
+            color: white;
+        }
+        .timeframe-button.active {
+            background-color: #1f2937;
+            color: white;
+        }
+    </style>
+</head>
+<body class="bg-gradient-crypto text-white min-h-screen">
+    <!-- Navigation -->
+    <nav class="fixed top-0 w-full z-50 glass-effect">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0">
+                        <h1 class="text-2xl font-bold crypto-blue">CryptoTracker</h1>
+                    </div>
+                </div>
+                <div class="hidden md:block">
+                    <div class="ml-10 flex items-baseline space-x-4">
+                        <a href="index.html" class="text-gray-300 hover:text-white px-3 py-2 rounded-md text-sm font-medium transition-colors">Dashboard</a>
+                        <a href="coin-details.html" class="crypto-blue px-3 py-2 rounded-md text-sm font-medium">Markets</a>
+                        <a href="portfolio.html" class="text-gray-300 hover:text-white px-3 py-2 rounded-md text-sm font-medium transition-colors">Portfolio</a>
+                        <a href="market-insights.html" class="text-gray-300 hover:text-white px-3 py-2 rounded-md text-sm font-medium transition-colors">Insights</a>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <button onclick="goBack()" class="bg-gray-700 hover:bg-gray-600 px-4 py-2 rounded-lg text-sm font-medium transition-colors">
+                        ← Back
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="pt-20 pb-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <!-- Coin Header -->
+            <div id="coinHeader" class="glass-effect rounded-xl p-6 mb-8">
+                <!-- Content will be populated by JavaScript -->
+            </div>
+
+            <!-- Chart Section -->
+            <div class="glass-effect rounded-xl p-6 mb-8">
+                <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center mb-6">
+                    <h3 class="text-2xl font-bold mb-4 lg:mb-0">Price Chart</h3>
+                    <div class="flex flex-wrap gap-2">
+                        <button class="timeframe-button px-4 py-2 bg-gray-700 hover:bg-gray-600 rounded-lg text-sm transition-colors active" data-timeframe="1H">
+                            1H
+                        </button>
+                        <button class="timeframe-button px-4 py-2 bg-gray-700 hover:bg-gray-600 rounded-lg text-sm transition-colors" data-timeframe="24H">
+                            24H
+                        </button>
+                        <button class="timeframe-button px-4 py-2 bg-gray-700 hover:bg-gray-600 rounded-lg text-sm transition-colors" data-timeframe="7D">
+                            7D
+                        </button>
+                        <button class="timeframe-button px-4 py-2 bg-gray-700 hover:bg-gray-600 rounded-lg text-sm transition-colors" data-timeframe="30D">
+                            30D
+                        </button>
+                        <button class="timeframe-button px-4 py-2 bg-gray-700 hover:bg-gray-600 rounded-lg text-sm transition-colors" data-timeframe="1Y">
+                            1Y
+                        </button>
+                    </div>
+                </div>
+                
+                <div id="priceChart" class="chart-container mb-6"></div>
+                
+                <!-- Technical Indicators -->
+                <div class="flex flex-wrap gap-2 mb-4">
+                    <button class="indicator-button px-4 py-2 bg-gray-700 hover:bg-gray-600 rounded-lg text-sm transition-colors" data-indicator="sma">
+                        SMA
+                    </button>
+                    <button class="indicator-button px-4 py-2 bg-gray-700 hover:bg-gray-600 rounded-lg text-sm transition-colors" data-indicator="ema">
+                        EMA
+                    </button>
+                    <button class="indicator-button px-4 py-2 bg-gray-700 hover:bg-gray-600 rounded-lg text-sm transition-colors" data-indicator="bollinger">
+                        Bollinger Bands
+                    </button>
+                    <button class="indicator-button px-4 py-2 bg-gray-700 hover:bg-gray-600 rounded-lg text-sm transition-colors" data-indicator="rsi">
+                        RSI
+                    </button>
+                    <button class="indicator-button px-4 py-2 bg-gray-700 hover:bg-gray-600 rounded-lg text-sm transition-colors" data-indicator="macd">
+                        MACD
+                    </button>
+                </div>
+            </div>
+
+            <!-- Market Data Grid -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+                <!-- Market Statistics -->
+                <div class="glass-effect rounded-xl p-6">
+                    <h3 class="text-xl font-bold mb-6">Market Statistics</h3>
+                    <div id="marketStats" class="space-y-4">
+                        <!-- Content will be populated by JavaScript -->
+                    </div>
+                </div>
+
+                <!-- Supply Information -->
+                <div class="glass-effect rounded-xl p-6">
+                    <h3 class="text-xl font-bold mb-6">Supply Information</h3>
+                    <div id="supplyInfo" class="space-y-4">
+                        <!-- Content will be populated by JavaScript -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Performance Analysis -->
+            <div class="glass-effect rounded-xl p-6 mb-8">
+                <h3 class="text-xl font-bold mb-6">Performance Analysis</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                    <div class="text-center">
+                        <div class="text-gray-400 text-sm mb-2">24h Performance</div>
+                        <div id="perf24h" class="text-2xl font-bold mono">--</div>
+                    </div>
+                    <div class="text-center">
+                        <div class="text-gray-400 text-sm mb-2">7d Performance</div>
+                        <div id="perf7d" class="text-2xl font-bold mono">--</div>
+                    </div>
+                    <div class="text-center">
+                        <div class="text-gray-400 text-sm mb-2">30d Performance</div>
+                        <div id="perf30d" class="text-2xl font-bold mono">--</div>
+                    </div>
+                    <div class="text-center">
+                        <div class="text-gray-400 text-sm mb-2">1y Performance</div>
+                        <div id="perf1y" class="text-2xl font-bold mono">--</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Price Analysis -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+                <!-- Price Prediction -->
+                <div class="glass-effect rounded-xl p-6">
+                    <h3 class="text-xl font-bold mb-6">Price Prediction</h3>
+                    <div class="space-y-4">
+                        <div class="flex justify-between items-center">
+                            <span class="text-gray-400">24h Prediction</span>
+                            <span id="pred24h" class="mono font-semibold">--</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-gray-400">7d Prediction</span>
+                            <span id="pred7d" class="mono font-semibold">--</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-gray-400">30d Prediction</span>
+                            <span id="pred30d" class="mono font-semibold">--</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Market Sentiment -->
+                <div class="glass-effect rounded-xl p-6">
+                    <h3 class="text-xl font-bold mb-6">Market Sentiment</h3>
+                    <div class="space-y-4">
+                        <div class="flex justify-between items-center">
+                            <span class="text-gray-400">Sentiment Score</span>
+                            <div class="flex items-center space-x-2">
+                                <div class="w-20 h-2 bg-gray-700 rounded-full overflow-hidden">
+                                    <div id="sentimentBar" class="h-full bg-green-500" style="width: 75%"></div>
+                                </div>
+                                <span id="sentimentScore" class="mono font-semibold">75</span>
+                            </div>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-gray-400">Fear & Greed Index</span>
+                            <span id="fearGreed" class="mono font-semibold crypto-green">Greed (72)</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-gray-400">Social Sentiment</span>
+                            <span id="socialSentiment" class="mono font-semibold crypto-green">Bullish</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Related Coins -->
+            <div class="glass-effect rounded-xl p-6 mb-8">
+                <h3 class="text-xl font-bold mb-6">Related Coins</h3>
+                <div id="relatedCoins" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <!-- Content will be populated by JavaScript -->
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex flex-col sm:flex-row gap-4 justify-center">
+                <button onclick="addToPortfolio()" class="bg-blue-600 hover:bg-blue-700 px-8 py-3 rounded-lg font-semibold transition-colors">
+                    Add to Portfolio
+                </button>
+                <button onclick="toggleWatchlist()" id="watchlistBtn" class="border border-blue-600 text-blue-600 hover:bg-blue-600 hover:text-white px-8 py-3 rounded-lg font-semibold transition-colors">
+                    Add to Watchlist
+                </button>
+                <button onclick="shareCoin()" class="bg-gray-700 hover:bg-gray-600 px-8 py-3 rounded-lg font-semibold transition-colors">
+                    Share
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-gray-900 py-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center">
+                <p class="text-gray-400">© 2025 CryptoTracker. Real-time cryptocurrency market data and portfolio management.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Coin details functionality
+        let currentCoin = null;
+        let priceChart = null;
+        let watchlist = JSON.parse(localStorage.getItem('watchlist')) || [];
+
+        // Initialize the page
+        document.addEventListener('DOMContentLoaded', function() {
+            loadCoinData();
+            initializeChart();
+            initializeTimeframeButtons();
+            initializeIndicatorButtons();
+        });
+
+        // Load coin data from localStorage
+        function loadCoinData() {
+            const storedCoin = localStorage.getItem('selectedCoin');
+            if (storedCoin) {
+                currentCoin = JSON.parse(storedCoin);
+                populateCoinDetails();
+            } else {
+                // Default to Bitcoin if no coin is selected
+                currentCoin = {
+                    id: "bitcoin",
+                    name: "Bitcoin",
+                    symbol: "BTC",
+                    rank: 1,
+                    price: 84367.24,
+                    marketCap: 1843603936670,
+                    volume24h: 45678901234,
+                    change24h: 2.34,
+                    change7d: 8.92,
+                    circulatingSupply: 21876543,
+                    totalSupply: 21000000,
+                    maxSupply: 21000000,
+                    category: "Layer 1",
+                    tags: ["Store of Value", "Digital Gold", "Peer-to-Peer"]
+                };
+                populateCoinDetails();
+            }
+        }
+
+        // Populate coin details
+        function populateCoinDetails() {
+            if (!currentCoin) return;
+
+            // Update header
+            const header = document.getElementById('coinHeader');
+            const changeClass = currentCoin.change24h >= 0 ? 'crypto-green' : 'crypto-red';
+            const changeSymbol = currentCoin.change24h >= 0 ? '+' : '';
+
+            header.innerHTML = `
+                <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center">
+                    <div class="flex items-center space-x-4 mb-4 lg:mb-0">
+                        <div class="w-16 h-16 bg-gray-600 rounded-full flex items-center justify-center text-2xl font-bold">
+                            ${currentCoin.symbol.substring(0, 2)}
+                        </div>
+                        <div>
+                            <h2 class="text-3xl font-bold">${currentCoin.name}</h2>
+                            <p class="text-gray-400 text-lg">${currentCoin.symbol} #${currentCoin.rank}</p>
+                            <div class="flex flex-wrap gap-2 mt-2">
+                                ${currentCoin.tags.map(tag => `<span class="bg-gray-700 px-2 py-1 rounded text-xs">${tag}</span>`).join('')}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-4xl font-bold mono mb-2">
+                            $${currentCoin.price.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        </div>
+                        <div class="${changeClass} text-xl mono font-semibold">
+                            ${changeSymbol}${currentCoin.change24h.toFixed(2)}%
+                        </div>
+                        <div class="text-gray-400 text-sm mt-1">
+                            Last updated: ${new Date().toLocaleTimeString()}
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            // Update market statistics
+            const marketStats = document.getElementById('marketStats');
+            marketStats.innerHTML = `
+                <div class="flex justify-between items-center">
+                    <span class="text-gray-400">Market Cap</span>
+                    <span class="mono font-semibold">$${(currentCoin.marketCap / 1000000000).toFixed(2)}B</span>
+                </div>
+                <div class="flex justify-between items-center">
+                    <span class="text-gray-400">24h Volume</span>
+                    <span class="mono font-semibold">$${(currentCoin.volume24h / 1000000000).toFixed(2)}B</span>
+                </div>
+                <div class="flex justify-between items-center">
+                    <span class="text-gray-400">Volume/Market Cap</span>
+                    <span class="mono font-semibold">${((currentCoin.volume24h / currentCoin.marketCap) * 100).toFixed(2)}%</span>
+                </div>
+                <div class="flex justify-between items-center">
+                    <span class="text-gray-400">Category</span>
+                    <span class="font-semibold">${currentCoin.category}</span>
+                </div>
+            `;
+
+            // Update supply information
+            const supplyInfo = document.getElementById('supplyInfo');
+            supplyInfo.innerHTML = `
+                <div class="flex justify-between items-center">
+                    <span class="text-gray-400">Circulating Supply</span>
+                    <span class="mono font-semibold">${currentCoin.circulatingSupply.toLocaleString()}</span>
+                </div>
+                <div class="flex justify-between items-center">
+                    <span class="text-gray-400">Total Supply</span>
+                    <span class="mono font-semibold">${currentCoin.totalSupply ? currentCoin.totalSupply.toLocaleString() : 'N/A'}</span>
+                </div>
+                <div class="flex justify-between items-center">
+                    <span class="text-gray-400">Max Supply</span>
+                    <span class="mono font-semibold">${currentCoin.maxSupply ? currentCoin.maxSupply.toLocaleString() : 'Unlimited'}</span>
+                </div>
+                <div class="flex justify-between items-center">
+                    <span class="text-gray-400">Market Cap Rank</span>
+                    <span class="mono font-semibold">#${currentCoin.rank}</span>
+                </div>
+            `;
+
+            // Update performance data
+            document.getElementById('perf24h').textContent = `${changeSymbol}${currentCoin.change24h.toFixed(2)}%`;
+            document.getElementById('perf24h').className = `text-2xl font-bold mono ${changeClass}`;
+            
+            document.getElementById('perf7d').textContent = `${changeSymbol}${currentCoin.change7d.toFixed(2)}%`;
+            document.getElementById('perf7d').className = `text-2xl font-bold mono ${changeClass}`;
+            
+            // Mock additional performance data
+            document.getElementById('perf30d').textContent = '+15.67%';
+            document.getElementById('perf30d').className = 'text-2xl font-bold mono crypto-green';
+            
+            document.getElementById('perf1y').textContent = '+234.56%';
+            document.getElementById('perf1y').className = 'text-2xl font-bold mono crypto-green';
+
+            // Update price predictions
+            const pred24h = currentCoin.price * 1.02;
+            const pred7d = currentCoin.price * 1.08;
+            const pred30d = currentCoin.price * 1.15;
+            
+            document.getElementById('pred24h').textContent = `$${pred24h.toFixed(2)}`;
+            document.getElementById('pred7d').textContent = `$${pred7d.toFixed(2)}`;
+            document.getElementById('pred30d').textContent = `$${pred30d.toFixed(2)}`;
+
+            // Update watchlist button
+            updateWatchlistButton();
+
+            // Load related coins
+            loadRelatedCoins();
+        }
+
+        // Initialize price chart
+        function initializeChart() {
+            const chartDom = document.getElementById('priceChart');
+            priceChart = echarts.init(chartDom);
+            
+            // Generate sample price data
+            const priceData = generatePriceData();
+            
+            const option = {
+                backgroundColor: 'transparent',
+                grid: {
+                    left: '3%',
+                    right: '4%',
+                    bottom: '3%',
+                    containLabel: true
+                },
+                xAxis: {
+                    type: 'category',
+                    data: priceData.map(item => item.time),
+                    axisLine: { lineStyle: { color: '#4a5568' } },
+                    axisLabel: { color: '#a0aec0' }
+                },
+                yAxis: {
+                    type: 'value',
+                    scale: true,
+                    axisLine: { lineStyle: { color: '#4a5568' } },
+                    axisLabel: { color: '#a0aec0' },
+                    splitLine: { lineStyle: { color: '#2d3748' } }
+                },
+                series: [{
+                    name: 'Price',
+                    type: 'candlestick',
+                    data: priceData.map(item => [item.open, item.close, item.low, item.high]),
+                    itemStyle: {
+                        color: '#00d395',
+                        color0: '#ff6b6b',
+                        borderColor: '#00d395',
+                        borderColor0: '#ff6b6b'
+                    }
+                }],
+                tooltip: {
+                    trigger: 'axis',
+                    backgroundColor: 'rgba(45, 55, 72, 0.9)',
+                    borderColor: '#4a5568',
+                    textStyle: { color: '#ffffff' }
+                }
+            };
+            
+            priceChart.setOption(option);
+            
+            // Make chart responsive
+            window.addEventListener('resize', () => {
+                priceChart.resize();
+            });
+        }
+
+        // Generate sample price data
+        function generatePriceData() {
+            const data = [];
+            const basePrice = currentCoin ? currentCoin.price : 84367.24;
+            let currentPrice = basePrice * 0.95;
+            
+            for (let i = 0; i < 24; i++) {
+                const time = new Date(Date.now() - (23 - i) * 3600000).toLocaleTimeString('en-US', { 
+                    hour: '2-digit', 
+                    minute: '2-digit' 
+                });
+                
+                const open = currentPrice;
+                const change = (Math.random() - 0.5) * 0.02;
+                const close = open * (1 + change);
+                const high = Math.max(open, close) * (1 + Math.random() * 0.01);
+                const low = Math.min(open, close) * (1 - Math.random() * 0.01);
+                
+                data.push({
+                    time: time,
+                    open: parseFloat(open.toFixed(2)),
+                    close: parseFloat(close.toFixed(2)),
+                    high: parseFloat(high.toFixed(2)),
+                    low: parseFloat(low.toFixed(2))
+                });
+                
+                currentPrice = close;
+            }
+            
+            return data;
+        }
+
+        // Initialize timeframe buttons
+        function initializeTimeframeButtons() {
+            const buttons = document.querySelectorAll('.timeframe-button');
+            buttons.forEach(button => {
+                button.addEventListener('click', function() {
+                    buttons.forEach(btn => btn.classList.remove('active'));
+                    this.classList.add('active');
+                    
+                    const timeframe = this.dataset.timeframe;
+                    updateChartTimeframe(timeframe);
+                });
+            });
+        }
+
+        // Initialize indicator buttons
+        function initializeIndicatorButtons() {
+            const buttons = document.querySelectorAll('.indicator-button');
+            buttons.forEach(button => {
+                button.addEventListener('click', function() {
+                    this.classList.toggle('active');
+                    
+                    const indicator = this.dataset.indicator;
+                    toggleIndicator(indicator);
+                });
+            });
+        }
+
+        // Update chart timeframe
+        function updateChartTimeframe(timeframe) {
+            const newData = generatePriceData();
+            priceChart.setOption({
+                xAxis: {
+                    data: newData.map(item => item.time)
+                },
+                series: [{
+                    data: newData.map(item => [item.open, item.close, item.low, item.high])
+                }]
+            });
+        }
+
+        // Toggle technical indicator
+        function toggleIndicator(indicator) {
+            // This would add/remove technical indicators from the chart
+            console.log(`Toggling indicator: ${indicator}`);
+            showNotification(`${indicator.toUpperCase()} indicator ${priceChart.getOption().series.length > 1 ? 'removed' : 'added'}`, 'info');
+        }
+
+        // Load related coins
+        function loadRelatedCoins() {
+            const relatedCoins = [
+                { name: 'Ethereum', symbol: 'ETH', price: 3245.67, change: 1.87 },
+                { name: 'Solana', symbol: 'SOL', price: 198.45, change: 4.56 },
+                { name: 'Cardano', symbol: 'ADA', price: 0.76, change: 1.23 },
+                { name: 'Avalanche', symbol: 'AVAX', price: 45.67, change: 3.45 }
+            ];
+            
+            const container = document.getElementById('relatedCoins');
+            container.innerHTML = relatedCoins.map(coin => {
+                const changeClass = coin.change >= 0 ? 'crypto-green' : 'crypto-red';
+                const changeSymbol = coin.change >= 0 ? '+' : '';
+                
+                return `
+                    <div class="glass-effect p-4 rounded-lg hover-glow cursor-pointer">
+                        <div class="flex items-center justify-between mb-2">
+                            <div class="flex items-center space-x-2">
+                                <div class="w-8 h-8 bg-gray-600 rounded-full flex items-center justify-center text-xs font-bold">
+                                    ${coin.symbol.substring(0, 2)}
+                                </div>
+                                <div>
+                                    <div class="font-semibold">${coin.name}</div>
+                                    <div class="text-gray-400 text-sm">${coin.symbol}</div>
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <div class="mono font-semibold">$${coin.price.toFixed(2)}</div>
+                                <div class="${changeClass} text-sm mono">${changeSymbol}${coin.change.toFixed(2)}%</div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Update watchlist button
+        function updateWatchlistButton() {
+            const button = document.getElementById('watchlistBtn');
+            const isInWatchlist = watchlist.includes(currentCoin.id);
+            
+            if (isInWatchlist) {
+                button.textContent = 'Remove from Watchlist';
+                button.classList.add('bg-red-600', 'hover:bg-red-700');
+                button.classList.remove('border', 'border-blue-600', 'text-blue-600', 'hover:bg-blue-600', 'hover:text-white');
+            } else {
+                button.textContent = 'Add to Watchlist';
+                button.classList.remove('bg-red-600', 'hover:bg-red-700');
+                button.classList.add('border', 'border-blue-600', 'text-blue-600', 'hover:bg-blue-600', 'hover:text-white');
+            }
+        }
+
+        // Action functions
+        function toggleWatchlist() {
+            const index = watchlist.indexOf(currentCoin.id);
+            
+            if (index > -1) {
+                watchlist.splice(index, 1);
+                showNotification('Removed from watchlist', 'warning');
+            } else {
+                watchlist.push(currentCoin.id);
+                showNotification('Added to watchlist', 'success');
+            }
+            
+            localStorage.setItem('watchlist', JSON.stringify(watchlist));
+            updateWatchlistButton();
+        }
+
+        function addToPortfolio() {
+            // Store coin data for portfolio page
+            let portfolio = JSON.parse(localStorage.getItem('portfolio')) || [];
+            
+            const existingIndex = portfolio.findIndex(item => item.id === currentCoin.id);
+            
+            if (existingIndex > -1) {
+                showNotification('Coin already in portfolio', 'warning');
+            } else {
+                const portfolioItem = {
+                    ...currentCoin,
+                    amount: 0,
+                    purchasePrice: currentCoin.price,
+                    purchaseDate: new Date().toISOString()
+                };
+                
+                portfolio.push(portfolioItem);
+                localStorage.setItem('portfolio', JSON.stringify(portfolio));
+                showNotification('Added to portfolio', 'success');
+            }
+        }
+
+        function shareCoin() {
+            if (navigator.share) {
+                navigator.share({
+                    title: `${currentCoin.name} (${currentCoin.symbol}) - CryptoTracker`,
+                    text: `Check out ${currentCoin.name} on CryptoTracker`,
+                    url: window.location.href
+                });
+            } else {
+                // Fallback for browsers that don't support Web Share API
+                navigator.clipboard.writeText(window.location.href);
+                showNotification('Link copied to clipboard', 'success');
+            }
+        }
+
+        function goBack() {
+            window.history.back();
+        }
+
+        // Notification function
+        function showNotification(message, type = 'info') {
+            const notification = document.createElement('div');
+            notification.className = `fixed top-20 right-4 z-50 p-4 rounded-lg text-white transition-all duration-300 transform translate-x-full`;
+            
+            switch (type) {
+                case 'success':
+                    notification.classList.add('bg-green-600');
+                    break;
+                case 'warning':
+                    notification.classList.add('bg-yellow-600');
+                    break;
+                case 'error':
+                    notification.classList.add('bg-red-600');
+                    break;
+                default:
+                    notification.classList.add('bg-blue-600');
+            }
+            
+            notification.textContent = message;
+            document.body.appendChild(notification);
+            
+            // Animate in
+            setTimeout(() => {
+                notification.classList.remove('translate-x-full');
+            }, 100);
+            
+            // Remove after 3 seconds
+            setTimeout(() => {
+                notification.classList.add('translate-x-full');
+                setTimeout(() => {
+                    document.body.removeChild(notification);
+                }, 300);
+            }, 3000);
+        }
+
+        // Make functions globally available
+        window.toggleWatchlist = toggleWatchlist;
+        window.addToPortfolio = addToPortfolio;
+        window.shareCoin = shareCoin;
+        window.goBack = goBack;
+    </script>
+</body>
+</html>

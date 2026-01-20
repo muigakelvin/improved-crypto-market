@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CryptoTracker - Real-time Cryptocurrency Market Data</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/typed.js/2.0.12/typed.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@splidejs/splide@4.1.4/dist/js/splide.min.js"></script>
+    <link href="https://cdn.jsdelivr.net/npm/@splidejs/splide@4.1.4/dist/css/splide.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        * {
+            font-family: 'Inter', sans-serif;
+        }
+        .mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        .bg-gradient-crypto {
+            background: linear-gradient(135deg, #1a1d29 0%, #2d3748 100%);
+        }
+        .glass-effect {
+            background: rgba(45, 55, 72, 0.8);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .crypto-green { color: #00d395; }
+        .crypto-red { color: #ff6b6b; }
+        .crypto-blue { color: #3b82f6; }
+        .crypto-amber { color: #f59e0b; }
+        .hover-glow:hover {
+            box-shadow: 0 0 20px rgba(59, 130, 246, 0.3);
+            transform: translateY(-2px);
+            transition: all 0.3s ease;
+        }
+        .ticker-scroll {
+            animation: scroll-left 60s linear infinite;
+        }
+        @keyframes scroll-left {
+            0% { transform: translateX(100%); }
+            100% { transform: translateX(-100%); }
+        }
+        .particle-bg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0.1;
+            z-index: 0;
+        }
+        .content-overlay {
+            position: relative;
+            z-index: 1;
+        }
+        .table-row:hover {
+            background: rgba(59, 130, 246, 0.1);
+            transform: scale(1.01);
+            transition: all 0.2s ease;
+        }
+        .sparkline {
+            width: 100px;
+            height: 40px;
+        }
+    </style>
+</head>
+<body class="bg-gradient-crypto text-white min-h-screen">
+    <!-- Navigation -->
+    <nav class="fixed top-0 w-full z-50 glass-effect">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0">
+                        <h1 class="text-2xl font-bold crypto-blue">CryptoTracker</h1>
+                    </div>
+                </div>
+                <div class="hidden md:block">
+                    <div class="ml-10 flex items-baseline space-x-4">
+                        <a href="index.html" class="crypto-blue px-3 py-2 rounded-md text-sm font-medium">Dashboard</a>
+                        <a href="coin-details.html" class="text-gray-300 hover:text-white px-3 py-2 rounded-md text-sm font-medium transition-colors">Markets</a>
+                        <a href="portfolio.html" class="text-gray-300 hover:text-white px-3 py-2 rounded-md text-sm font-medium transition-colors">Portfolio</a>
+                        <a href="market-insights.html" class="text-gray-300 hover:text-white px-3 py-2 rounded-md text-sm font-medium transition-colors">Insights</a>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <div class="relative">
+                        <input type="text" id="searchInput" placeholder="Search cryptocurrencies..." 
+                               class="bg-gray-700 text-white px-4 py-2 rounded-lg w-64 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <button class="bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-lg text-sm font-medium transition-colors">
+                        Connect Wallet
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Live Price Ticker -->
+    <div class="fixed top-16 w-full bg-gray-800 z-40 overflow-hidden">
+        <div class="ticker-scroll flex items-center py-2 text-sm">
+            <div class="flex space-x-8 whitespace-nowrap">
+                <span class="flex items-center">
+                    <span class="font-semibold">BTC:</span>
+                    <span class="crypto-green ml-1">$84,367.24 (+2.34%)</span>
+                </span>
+                <span class="flex items-center">
+                    <span class="font-semibold">ETH:</span>
+                    <span class="crypto-green ml-1">$3,245.67 (+1.87%)</span>
+                </span>
+                <span class="flex items-center">
+                    <span class="font-semibold">SOL:</span>
+                    <span class="crypto-green ml-1">$198.45 (+4.56%)</span>
+                </span>
+                <span class="flex items-center">
+                    <span class="font-semibold">DOGE:</span>
+                    <span class="crypto-green ml-1">$0.34 (+6.78%)</span>
+                </span>
+                <span class="flex items-center">
+                    <span class="font-semibold">ADA:</span>
+                    <span class="crypto-green ml-1">$0.76 (+1.23%)</span>
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="pt-24 pb-8">
+        <!-- Hero Section -->
+        <div class="relative h-96 overflow-hidden">
+            <canvas id="particleCanvas" class="particle-bg"></canvas>
+            <div class="content-overlay max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-full flex items-center">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 w-full">
+                    <div class="space-y-6">
+                        <h2 class="text-5xl font-bold">
+                            <span id="typed-text"></span>
+                        </h2>
+                        <p class="text-xl text-gray-300">
+                            Track over 19,000+ cryptocurrencies with real-time data, advanced charts, and portfolio management tools.
+                        </p>
+                        <div class="flex space-x-4">
+                            <button onclick="scrollToMarket()" class="bg-blue-600 hover:bg-blue-700 px-6 py-3 rounded-lg font-semibold transition-colors">
+                                View Markets
+                            </button>
+                            <button onclick="window.location.href='portfolio.html'" class="border border-blue-600 text-blue-600 hover:bg-blue-600 hover:text-white px-6 py-3 rounded-lg font-semibold transition-colors">
+                                Start Portfolio
+                            </button>
+                        </div>
+                    </div>
+                    <div class="flex justify-center items-center">
+                        <div class="glass-effect p-6 rounded-xl">
+                            <h3 class="text-lg font-semibold mb-4">Market Overview</h3>
+                            <div class="space-y-3">
+                                <div class="flex justify-between">
+                                    <span class="text-gray-400">Total Market Cap</span>
+                                    <span class="mono font-semibold">$3.13T</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-gray-400">24h Volume</span>
+                                    <span class="mono font-semibold">$234.5B</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-gray-400">BTC Dominance</span>
+                                    <span class="mono font-semibold">57.1%</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-gray-400">Active Coins</span>
+                                    <span class="mono font-semibold">19,188</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Market Statistics -->
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+                <div class="glass-effect p-6 rounded-xl hover-glow">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-gray-400 text-sm">Total Market Cap</p>
+                            <p class="text-2xl font-bold mono">$3.13T</p>
+                            <p class="crypto-green text-sm">+2.34%</p>
+                        </div>
+                        <div class="w-12 h-12 bg-blue-600 rounded-full flex items-center justify-center">
+                            <span class="text-xl">💰</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="glass-effect p-6 rounded-xl hover-glow">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-gray-400 text-sm">24h Trading Volume</p>
+                            <p class="text-2xl font-bold mono">$234.5B</p>
+                            <p class="crypto-green text-sm">+5.67%</p>
+                        </div>
+                        <div class="w-12 h-12 bg-green-600 rounded-full flex items-center justify-center">
+                            <span class="text-xl">📊</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="glass-effect p-6 rounded-xl hover-glow">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-gray-400 text-sm">Bitcoin Dominance</p>
+                            <p class="text-2xl font-bold mono">57.1%</p>
+                            <p class="crypto-red text-sm">-0.45%</p>
+                        </div>
+                        <div class="w-12 h-12 bg-orange-600 rounded-full flex items-center justify-center">
+                            <span class="text-xl">₿</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="glass-effect p-6 rounded-xl hover-glow">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-gray-400 text-sm">Fear & Greed Index</p>
+                            <p class="text-2xl font-bold mono">72</p>
+                            <p class="crypto-amber text-sm">Greed</p>
+                        </div>
+                        <div class="w-12 h-12 bg-yellow-600 rounded-full flex items-center justify-center">
+                            <span class="text-xl">📈</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Cryptocurrency Table -->
+            <div id="market" class="glass-effect rounded-xl p-6">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-2xl font-bold">Cryptocurrency Prices</h3>
+                    <div class="flex space-x-2">
+                        <button id="sortByPrice" class="px-4 py-2 bg-gray-700 hover:bg-gray-600 rounded-lg text-sm transition-colors">
+                            Price
+                        </button>
+                        <button id="sortByChange" class="px-4 py-2 bg-gray-700 hover:bg-gray-600 rounded-lg text-sm transition-colors">
+                            24h Change
+                        </button>
+                        <button id="sortByVolume" class="px-4 py-2 bg-gray-700 hover:bg-gray-600 rounded-lg text-sm transition-colors">
+                            Volume
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead>
+                            <tr class="border-b border-gray-600">
+                                <th class="text-left py-3 px-2">#</th>
+                                <th class="text-left py-3 px-2">Name</th>
+                                <th class="text-right py-3 px-2">Price</th>
+                                <th class="text-right py-3 px-2">24h %</th>
+                                <th class="text-right py-3 px-2">Market Cap</th>
+                                <th class="text-right py-3 px-2">Volume (24h)</th>
+                                <th class="text-center py-3 px-2">Chart</th>
+                                <th class="text-center py-3 px-2">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="cryptoTableBody">
+                            <!-- Table rows will be populated by JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Trending Coins Carousel -->
+            <div class="mt-12">
+                <h3 class="text-2xl font-bold mb-6">Trending Coins</h3>
+                <div class="splide" id="trendingCarousel">
+                    <div class="splide__track">
+                        <ul class="splide__list" id="trendingList">
+                            <!-- Carousel items will be populated by JavaScript -->
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Market Categories -->
+            <div class="mt-12">
+                <h3 class="text-2xl font-bold mb-6">Market Categories</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <div class="glass-effect p-6 rounded-xl hover-glow">
+                        <h4 class="text-lg font-semibold mb-2">Layer 1</h4>
+                        <p class="text-gray-400 text-sm mb-4">Base layer blockchain networks</p>
+                        <div class="flex justify-between items-center">
+                            <span class="mono font-semibold">$2.8T</span>
+                            <span class="crypto-green text-sm">+3.2%</span>
+                        </div>
+                    </div>
+                    <div class="glass-effect p-6 rounded-xl hover-glow">
+                        <h4 class="text-lg font-semibold mb-2">DeFi</h4>
+                        <p class="text-gray-400 text-sm mb-4">Decentralized Finance protocols</p>
+                        <div class="flex justify-between items-center">
+                            <span class="mono font-semibold">$120B</span>
+                            <span class="crypto-green text-sm">+1.8%</span>
+                        </div>
+                    </div>
+                    <div class="glass-effect p-6 rounded-xl hover-glow">
+                        <h4 class="text-lg font-semibold mb-2">Stablecoins</h4>
+                        <p class="text-gray-400 text-sm mb-4">Price-stable cryptocurrencies</p>
+                        <div class="flex justify-between items-center">
+                            <span class="mono font-semibold">$150B</span>
+                            <span class="crypto-red text-sm">-0.2%</span>
+                        </div>
+                    </div>
+                    <div class="glass-effect p-6 rounded-xl hover-glow">
+                        <h4 class="text-lg font-semibold mb-2">Meme Coins</h4>
+                        <p class="text-gray-400 text-sm mb-4">Community-driven meme tokens</p>
+                        <div class="flex justify-between items-center">
+                            <span class="mono font-semibold">$80B</span>
+                            <span class="crypto-green text-sm">+8.9%</span>
+                        </div>
+                    </div>
+                    <div class="glass-effect p-6 rounded-xl hover-glow">
+                        <h4 class="text-lg font-semibold mb-2">Layer 2</h4>
+                        <p class="text-gray-400 text-sm mb-4">Blockchain scaling solutions</p>
+                        <div class="flex justify-between items-center">
+                            <span class="mono font-semibold">$45B</span>
+                            <span class="crypto-green text-sm">+2.1%</span>
+                        </div>
+                    </div>
+                    <div class="glass-effect p-6 rounded-xl hover-glow">
+                        <h4 class="text-lg font-semibold mb-2">NFTs</h4>
+                        <p class="text-gray-400 text-sm mb-4">Non-fungible token projects</p>
+                        <div class="flex justify-between items-center">
+                            <span class="mono font-semibold">$25B</span>
+                            <span class="crypto-red text-sm">-1.4%</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-gray-900 py-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center">
+                <p class="text-gray-400">© 2025 CryptoTracker. Real-time cryptocurrency market data and portfolio management.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="main.js"></script>
+</body>
+</html>

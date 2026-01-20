@@ -1,0 +1,1013 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portfolio - CryptoTracker</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        * {
+            font-family: 'Inter', sans-serif;
+        }
+        .mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        .bg-gradient-crypto {
+            background: linear-gradient(135deg, #1a1d29 0%, #2d3748 100%);
+        }
+        .glass-effect {
+            background: rgba(45, 55, 72, 0.8);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .crypto-green { color: #00d395; }
+        .crypto-red { color: #ff6b6b; }
+        .crypto-blue { color: #3b82f6; }
+        .crypto-amber { color: #f59e0b; }
+        .hover-glow:hover {
+            box-shadow: 0 0 20px rgba(59, 130, 246, 0.3);
+            transform: translateY(-2px);
+            transition: all 0.3s ease;
+        }
+        .chart-container {
+            height: 300px;
+        }
+        .portfolio-table-row:hover {
+            background: rgba(59, 130, 246, 0.1);
+            transform: scale(1.01);
+            transition: all 0.2s ease;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+        }
+        .modal.show {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-content {
+            background: #2d3748;
+            border-radius: 12px;
+            padding: 24px;
+            max-width: 500px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body class="bg-gradient-crypto text-white min-h-screen">
+    <!-- Navigation -->
+    <nav class="fixed top-0 w-full z-50 glass-effect">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0">
+                        <h1 class="text-2xl font-bold crypto-blue">CryptoTracker</h1>
+                    </div>
+                </div>
+                <div class="hidden md:block">
+                    <div class="ml-10 flex items-baseline space-x-4">
+                        <a href="index.html" class="text-gray-300 hover:text-white px-3 py-2 rounded-md text-sm font-medium transition-colors">Dashboard</a>
+                        <a href="coin-details.html" class="text-gray-300 hover:text-white px-3 py-2 rounded-md text-sm font-medium transition-colors">Markets</a>
+                        <a href="portfolio.html" class="crypto-blue px-3 py-2 rounded-md text-sm font-medium">Portfolio</a>
+                        <a href="market-insights.html" class="text-gray-300 hover:text-white px-3 py-2 rounded-md text-sm font-medium transition-colors">Insights</a>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <button onclick="exportPortfolio()" class="bg-gray-700 hover:bg-gray-600 px-4 py-2 rounded-lg text-sm font-medium transition-colors">
+                        Export
+                    </button>
+                    <button onclick="showAddHoldingModal()" class="bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-lg text-sm font-medium transition-colors">
+                        Add Holding
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="pt-20 pb-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <!-- Portfolio Summary -->
+            <div class="grid grid-cols-1 lg:grid-cols-4 gap-6 mb-8">
+                <div class="glass-effect p-6 rounded-xl hover-glow">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-gray-400 text-sm">Total Portfolio Value</p>
+                            <p id="totalValue" class="text-3xl font-bold mono">$0.00</p>
+                            <p id="totalChange" class="crypto-green text-sm">+$0.00 (0.00%)</p>
+                        </div>
+                        <div class="w-12 h-12 bg-blue-600 rounded-full flex items-center justify-center">
+                            <span class="text-xl">💼</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="glass-effect p-6 rounded-xl hover-glow">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-gray-400 text-sm">Total P&L</p>
+                            <p id="totalPnL" class="text-3xl font-bold mono">$0.00</p>
+                            <p id="totalPnLPercent" class="crypto-green text-sm">0.00%</p>
+                        </div>
+                        <div class="w-12 h-12 bg-green-600 rounded-full flex items-center justify-center">
+                            <span class="text-xl">📈</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="glass-effect p-6 rounded-xl hover-glow">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-gray-400 text-sm">Best Performer</p>
+                            <p id="bestPerformer" class="text-xl font-bold">--</p>
+                            <p id="bestPerformerChange" class="crypto-green text-sm">+0.00%</p>
+                        </div>
+                        <div class="w-12 h-12 bg-green-600 rounded-full flex items-center justify-center">
+                            <span class="text-xl">🏆</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="glass-effect p-6 rounded-xl hover-glow">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-gray-400 text-sm">Holdings</p>
+                            <p id="totalHoldings" class="text-3xl font-bold mono">0</p>
+                            <p class="text-gray-400 text-sm">Active Positions</p>
+                        </div>
+                        <div class="w-12 h-12 bg-purple-600 rounded-full flex items-center justify-center">
+                            <span class="text-xl">🪙</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Charts Section -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+                <!-- Portfolio Performance Chart -->
+                <div class="glass-effect rounded-xl p-6">
+                    <h3 class="text-xl font-bold mb-6">Portfolio Performance</h3>
+                    <div id="performanceChart" class="chart-container"></div>
+                </div>
+
+                <!-- Asset Allocation Chart -->
+                <div class="glass-effect rounded-xl p-6">
+                    <h3 class="text-xl font-bold mb-6">Asset Allocation</h3>
+                    <div id="allocationChart" class="chart-container"></div>
+                </div>
+            </div>
+
+            <!-- Holdings Table -->
+            <div class="glass-effect rounded-xl p-6 mb-8">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-2xl font-bold">Your Holdings</h3>
+                    <div class="flex space-x-2">
+                        <button onclick="sortHoldings('value')" class="px-4 py-2 bg-gray-700 hover:bg-gray-600 rounded-lg text-sm transition-colors">
+                            Sort by Value
+                        </button>
+                        <button onclick="sortHoldings('change')" class="px-4 py-2 bg-gray-700 hover:bg-gray-600 rounded-lg text-sm transition-colors">
+                            Sort by P&L
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead>
+                            <tr class="border-b border-gray-600">
+                                <th class="text-left py-3 px-2">Asset</th>
+                                <th class="text-right py-3 px-2">Amount</th>
+                                <th class="text-right py-3 px-2">Current Price</th>
+                                <th class="text-right py-3 px-2">Purchase Price</th>
+                                <th class="text-right py-3 px-2">Current Value</th>
+                                <th class="text-right py-3 px-2">P&L</th>
+                                <th class="text-center py-3 px-2">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="holdingsTableBody">
+                            <!-- Table rows will be populated by JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Transaction History -->
+            <div class="glass-effect rounded-xl p-6">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-2xl font-bold">Transaction History</h3>
+                    <button onclick="showAddTransactionModal()" class="bg-green-600 hover:bg-green-700 px-4 py-2 rounded-lg text-sm font-medium transition-colors">
+                        Add Transaction
+                    </button>
+                </div>
+                
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead>
+                            <tr class="border-b border-gray-600">
+                                <th class="text-left py-3 px-2">Date</th>
+                                <th class="text-left py-3 px-2">Type</th>
+                                <th class="text-left py-3 px-2">Asset</th>
+                                <th class="text-right py-3 px-2">Amount</th>
+                                <th class="text-right py-3 px-2">Price</th>
+                                <th class="text-right py-3 px-2">Total Value</th>
+                                <th class="text-center py-3 px-2">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="transactionTableBody">
+                            <!-- Table rows will be populated by JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Holding Modal -->
+    <div id="addHoldingModal" class="modal">
+        <div class="modal-content">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-xl font-bold">Add New Holding</h3>
+                <button onclick="hideAddHoldingModal()" class="text-gray-400 hover:text-white">✕</button>
+            </div>
+            
+            <form id="addHoldingForm" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium mb-2">Cryptocurrency</label>
+                    <select id="cryptoSelect" class="w-full bg-gray-700 text-white px-4 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="">Select a cryptocurrency</option>
+                        <option value="bitcoin">Bitcoin (BTC)</option>
+                        <option value="ethereum">Ethereum (ETH)</option>
+                        <option value="solana">Solana (SOL)</option>
+                        <option value="cardano">Cardano (ADA)</option>
+                        <option value="avalanche">Avalanche (AVAX)</option>
+                        <option value="chainlink">Chainlink (LINK)</option>
+                        <option value="polkadot">Polkadot (DOT)</option>
+                        <option value="polygon">Polygon (MATIC)</option>
+                    </select>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium mb-2">Amount</label>
+                    <input type="number" id="amountInput" step="0.00000001" placeholder="0.00" 
+                           class="w-full bg-gray-700 text-white px-4 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium mb-2">Purchase Price (USD)</label>
+                    <input type="number" id="purchasePriceInput" step="0.01" placeholder="0.00" 
+                           class="w-full bg-gray-700 text-white px-4 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium mb-2">Purchase Date</label>
+                    <input type="date" id="purchaseDateInput" 
+                           class="w-full bg-gray-700 text-white px-4 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                
+                <div class="flex space-x-4 pt-4">
+                    <button type="submit" class="flex-1 bg-blue-600 hover:bg-blue-700 py-2 rounded-lg font-semibold transition-colors">
+                        Add Holding
+                    </button>
+                    <button type="button" onclick="hideAddHoldingModal()" 
+                            class="flex-1 bg-gray-700 hover:bg-gray-600 py-2 rounded-lg font-semibold transition-colors">
+                        Cancel
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Add Transaction Modal -->
+    <div id="addTransactionModal" class="modal">
+        <div class="modal-content">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-xl font-bold">Add Transaction</h3>
+                <button onclick="hideAddTransactionModal()" class="text-gray-400 hover:text-white">✕</button>
+            </div>
+            
+            <form id="addTransactionForm" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium mb-2">Transaction Type</label>
+                    <select id="transactionType" class="w-full bg-gray-700 text-white px-4 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="buy">Buy</option>
+                        <option value="sell">Sell</option>
+                    </select>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium mb-2">Cryptocurrency</label>
+                    <select id="transactionCryptoSelect" class="w-full bg-gray-700 text-white px-4 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="">Select a cryptocurrency</option>
+                        <option value="bitcoin">Bitcoin (BTC)</option>
+                        <option value="ethereum">Ethereum (ETH)</option>
+                        <option value="solana">Solana (SOL)</option>
+                        <option value="cardano">Cardano (ADA)</option>
+                        <option value="avalanche">Avalanche (AVAX)</option>
+                    </select>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium mb-2">Amount</label>
+                    <input type="number" id="transactionAmount" step="0.00000001" placeholder="0.00" 
+                           class="w-full bg-gray-700 text-white px-4 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium mb-2">Price per Coin (USD)</label>
+                    <input type="number" id="transactionPrice" step="0.01" placeholder="0.00" 
+                           class="w-full bg-gray-700 text-white px-4 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium mb-2">Transaction Date</label>
+                    <input type="date" id="transactionDate" 
+                           class="w-full bg-gray-700 text-white px-4 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                
+                <div class="flex space-x-4 pt-4">
+                    <button type="submit" class="flex-1 bg-green-600 hover:bg-green-700 py-2 rounded-lg font-semibold transition-colors">
+                        Add Transaction
+                    </button>
+                    <button type="button" onclick="hideAddTransactionModal()" 
+                            class="flex-1 bg-gray-700 hover:bg-gray-600 py-2 rounded-lg font-semibold transition-colors">
+                        Cancel
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-gray-900 py-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center">
+                <p class="text-gray-400">© 2025 CryptoTracker. Real-time cryptocurrency market data and portfolio management.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Portfolio management functionality
+        let portfolio = JSON.parse(localStorage.getItem('portfolio')) || [];
+        let transactions = JSON.parse(localStorage.getItem('transactions')) || [];
+        let performanceChart = null;
+        let allocationChart = null;
+
+        // Mock current prices (in real app, this would come from API)
+        const currentPrices = {
+            bitcoin: 84367.24,
+            ethereum: 3245.67,
+            solana: 198.45,
+            cardano: 0.76,
+            avalanche: 45.67,
+            chainlink: 21.34,
+            polkadot: 8.91,
+            polygon: 1.23
+        };
+
+        // Initialize the page
+        document.addEventListener('DOMContentLoaded', function() {
+            initializePortfolio();
+            initializeCharts();
+            populateHoldingsTable();
+            populateTransactionTable();
+            initializeForms();
+        });
+
+        // Initialize portfolio
+        function initializePortfolio() {
+            updatePortfolioSummary();
+            
+            // Add some sample data if portfolio is empty
+            if (portfolio.length === 0) {
+                const sampleHoldings = [
+                    {
+                        id: "bitcoin",
+                        name: "Bitcoin",
+                        symbol: "BTC",
+                        amount: 0.5,
+                        purchasePrice: 75000,
+                        purchaseDate: "2024-01-15",
+                        category: "Layer 1",
+                        tags: ["Store of Value", "Digital Gold", "Peer-to-Peer"]
+                    },
+                    {
+                        id: "ethereum",
+                        name: "Ethereum",
+                        symbol: "ETH",
+                        amount: 5,
+                        purchasePrice: 2800,
+                        purchaseDate: "2024-02-01",
+                        category: "Smart Contract Platform",
+                        tags: ["Smart Contracts", "DeFi", "NFTs", "DApps"]
+                    },
+                    {
+                        id: "solana",
+                        name: "Solana",
+                        symbol: "SOL",
+                        amount: 20,
+                        purchasePrice: 150,
+                        purchaseDate: "2024-03-10",
+                        category: "Layer 1",
+                        tags: ["High Speed", "Low Fees", "DeFi", "NFTs"]
+                    }
+                ];
+                
+                portfolio = sampleHoldings;
+                localStorage.setItem('portfolio', JSON.stringify(portfolio));
+                updatePortfolioSummary();
+            }
+        }
+
+        // Update portfolio summary
+        function updatePortfolioSummary() {
+            let totalValue = 0;
+            let totalCost = 0;
+            let bestPerformer = null;
+            let bestPerformance = -Infinity;
+
+            portfolio.forEach(holding => {
+                const currentPrice = currentPrices[holding.id] || holding.purchasePrice;
+                const currentValue = holding.amount * currentPrice;
+                const cost = holding.amount * holding.purchasePrice;
+                const change = ((currentPrice - holding.purchasePrice) / holding.purchasePrice) * 100;
+
+                totalValue += currentValue;
+                totalCost += cost;
+
+                if (change > bestPerformance) {
+                    bestPerformance = change;
+                    bestPerformer = holding.symbol;
+                }
+            });
+
+            const totalPnL = totalValue - totalCost;
+            const totalPnLPercent = totalCost > 0 ? (totalPnL / totalCost) * 100 : 0;
+
+            // Update UI
+            document.getElementById('totalValue').textContent = `$${totalValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+            document.getElementById('totalChange').textContent = `+$${totalPnL.toFixed(2)} (${totalPnLPercent.toFixed(2)}%)`;
+            document.getElementById('totalChange').className = totalPnL >= 0 ? 'crypto-green text-sm' : 'crypto-red text-sm';
+
+            document.getElementById('totalPnL').textContent = `$${totalPnL.toFixed(2)}`;
+            document.getElementById('totalPnL').className = `text-3xl font-bold mono ${totalPnL >= 0 ? 'crypto-green' : 'crypto-red'}`;
+            document.getElementById('totalPnLPercent').textContent = `${totalPnLPercent.toFixed(2)}%`;
+            document.getElementById('totalPnLPercent').className = totalPnL >= 0 ? 'crypto-green text-sm' : 'crypto-red text-sm';
+
+            document.getElementById('bestPerformer').textContent = bestPerformer || '--';
+            document.getElementById('bestPerformerChange').textContent = `+${bestPerformance.toFixed(2)}%`;
+
+            document.getElementById('totalHoldings').textContent = portfolio.length.toString();
+        }
+
+        // Initialize charts
+        function initializeCharts() {
+            initPerformanceChart();
+            initAllocationChart();
+        }
+
+        // Initialize performance chart
+        function initPerformanceChart() {
+            const chartDom = document.getElementById('performanceChart');
+            performanceChart = echarts.init(chartDom);
+            
+            // Generate sample performance data
+            const dates = [];
+            const values = [];
+            const baseValue = 10000;
+            let currentValue = baseValue;
+            
+            for (let i = 30; i >= 0; i--) {
+                const date = new Date();
+                date.setDate(date.getDate() - i);
+                dates.push(date.toLocaleDateString());
+                
+                currentValue *= (1 + (Math.random() - 0.5) * 0.02);
+                values.push(currentValue.toFixed(2));
+            }
+            
+            const option = {
+                backgroundColor: 'transparent',
+                grid: {
+                    left: '3%',
+                    right: '4%',
+                    bottom: '3%',
+                    containLabel: true
+                },
+                xAxis: {
+                    type: 'category',
+                    data: dates,
+                    axisLine: { lineStyle: { color: '#4a5568' } },
+                    axisLabel: { color: '#a0aec0', fontSize: 10 }
+                },
+                yAxis: {
+                    type: 'value',
+                    axisLine: { lineStyle: { color: '#4a5568' } },
+                    axisLabel: { color: '#a0aec0', formatter: '${value}' },
+                    splitLine: { lineStyle: { color: '#2d3748' } }
+                },
+                series: [{
+                    type: 'line',
+                    data: values,
+                    smooth: true,
+                    lineStyle: { color: '#3b82f6', width: 3 },
+                    areaStyle: {
+                        color: {
+                            type: 'linear',
+                            x: 0, y: 0, x2: 0, y2: 1,
+                            colorStops: [
+                                { offset: 0, color: 'rgba(59, 130, 246, 0.3)' },
+                                { offset: 1, color: 'rgba(59, 130, 246, 0.1)' }
+                            ]
+                        }
+                    },
+                    symbol: 'none'
+                }],
+                tooltip: {
+                    trigger: 'axis',
+                    backgroundColor: 'rgba(45, 55, 72, 0.9)',
+                    borderColor: '#4a5568',
+                    textStyle: { color: '#ffffff' },
+                    formatter: function(params) {
+                        return `${params[0].axisValue}<br/>Portfolio Value: $${params[0].value}`;
+                    }
+                }
+            };
+            
+            performanceChart.setOption(option);
+        }
+
+        // Initialize allocation chart
+        function initAllocationChart() {
+            const chartDom = document.getElementById('allocationChart');
+            allocationChart = echarts.init(chartDom);
+            
+            updateAllocationChart();
+        }
+
+        // Update allocation chart
+        function updateAllocationChart() {
+            if (portfolio.length === 0) return;
+            
+            const data = portfolio.map(holding => {
+                const currentPrice = currentPrices[holding.id] || holding.purchasePrice;
+                const value = holding.amount * currentPrice;
+                return {
+                    name: holding.symbol,
+                    value: value,
+                    itemStyle: { color: getRandomColor(holding.id) }
+                };
+            });
+            
+            const option = {
+                backgroundColor: 'transparent',
+                series: [{
+                    type: 'pie',
+                    radius: ['40%', '70%'],
+                    center: ['50%', '50%'],
+                    data: data,
+                    emphasis: {
+                        itemStyle: {
+                            shadowBlur: 10,
+                            shadowOffsetX: 0,
+                            shadowColor: 'rgba(0, 0, 0, 0.5)'
+                        }
+                    },
+                    label: {
+                        color: '#ffffff',
+                        formatter: '{b}\n${c}'
+                    },
+                    labelLine: {
+                        lineStyle: { color: '#ffffff' }
+                    }
+                }],
+                tooltip: {
+                    trigger: 'item',
+                    backgroundColor: 'rgba(45, 55, 72, 0.9)',
+                    borderColor: '#4a5568',
+                    textStyle: { color: '#ffffff' },
+                    formatter: '{b}: ${c} ({d}%)'
+                }
+            };
+            
+            allocationChart.setOption(option);
+        }
+
+        // Get random color for chart
+        function getRandomColor(seed) {
+            const colors = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4', '#84cc16', '#f97316'];
+            let hash = 0;
+            for (let i = 0; i < seed.length; i++) {
+                hash = seed.charCodeAt(i) + ((hash << 5) - hash);
+            }
+            return colors[Math.abs(hash) % colors.length];
+        }
+
+        // Populate holdings table
+        function populateHoldingsTable() {
+            const tbody = document.getElementById('holdingsTableBody');
+            tbody.innerHTML = '';
+            
+            if (portfolio.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="7" class="text-center py-8 text-gray-400">
+                            No holdings yet. Click "Add Holding" to start building your portfolio.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+            
+            portfolio.forEach((holding, index) => {
+                const currentPrice = currentPrices[holding.id] || holding.purchasePrice;
+                const currentValue = holding.amount * currentPrice;
+                const purchaseValue = holding.amount * holding.purchasePrice;
+                const pnl = currentValue - purchaseValue;
+                const pnlPercent = ((currentValue - purchaseValue) / purchaseValue) * 100;
+                
+                const pnlClass = pnl >= 0 ? 'crypto-green' : 'crypto-red';
+                const pnlSymbol = pnl >= 0 ? '+' : '';
+                
+                const row = document.createElement('tr');
+                row.className = 'portfolio-table-row border-b border-gray-700';
+                
+                row.innerHTML = `
+                    <td class="py-4 px-2">
+                        <div class="flex items-center space-x-3">
+                            <div class="w-8 h-8 bg-gray-600 rounded-full flex items-center justify-center text-xs font-bold">
+                                ${holding.symbol.substring(0, 2)}
+                            </div>
+                            <div>
+                                <div class="font-semibold">${holding.name}</div>
+                                <div class="text-gray-400 text-sm">${holding.symbol}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="py-4 px-2 text-right mono font-semibold">
+                        ${holding.amount.toFixed(4)}
+                    </td>
+                    <td class="py-4 px-2 text-right mono font-semibold">
+                        $${currentPrice.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </td>
+                    <td class="py-4 px-2 text-right mono font-semibold">
+                        $${holding.purchasePrice.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </td>
+                    <td class="py-4 px-2 text-right mono font-semibold">
+                        $${currentValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </td>
+                    <td class="py-4 px-2 text-right mono font-semibold ${pnlClass}">
+                        ${pnlSymbol}$${pnl.toFixed(2)}<br>
+                        <span class="text-sm">${pnlSymbol}${pnlPercent.toFixed(2)}%</span>
+                    </td>
+                    <td class="py-4 px-2 text-center">
+                        <div class="flex space-x-2 justify-center">
+                            <button onclick="editHolding(${index})" 
+                                    class="bg-blue-600 hover:bg-blue-700 px-3 py-1 rounded text-sm transition-colors">
+                                Edit
+                            </button>
+                            <button onclick="removeHolding(${index})" 
+                                    class="bg-red-600 hover:bg-red-700 px-3 py-1 rounded text-sm transition-colors">
+                                Remove
+                            </button>
+                        </div>
+                    </td>
+                `;
+                
+                tbody.appendChild(row);
+            });
+            
+            // Animate table rows
+            anime({
+                targets: '.portfolio-table-row',
+                opacity: [0, 1],
+                translateY: [20, 0],
+                delay: anime.stagger(50),
+                duration: 600,
+                easing: 'easeOutQuart'
+            });
+        }
+
+        // Populate transaction table
+        function populateTransactionTable() {
+            const tbody = document.getElementById('transactionTableBody');
+            tbody.innerHTML = '';
+            
+            if (transactions.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="7" class="text-center py-8 text-gray-400">
+                            No transactions yet. Add transactions to track your trading history.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+            
+            transactions.forEach((transaction, index) => {
+                const totalValue = transaction.amount * transaction.price;
+                
+                const row = document.createElement('tr');
+                row.className = 'portfolio-table-row border-b border-gray-700';
+                
+                row.innerHTML = `
+                    <td class="py-4 px-2 mono">
+                        ${new Date(transaction.date).toLocaleDateString()}
+                    </td>
+                    <td class="py-4 px-2">
+                        <span class="px-2 py-1 rounded text-xs ${transaction.type === 'buy' ? 'bg-green-600' : 'bg-red-600'}">
+                            ${transaction.type.toUpperCase()}
+                        </span>
+                    </td>
+                    <td class="py-4 px-2">
+                        <div class="flex items-center space-x-2">
+                            <div class="w-6 h-6 bg-gray-600 rounded-full flex items-center justify-center text-xs font-bold">
+                                ${transaction.symbol.substring(0, 2)}
+                            </div>
+                            <span class="font-semibold">${transaction.name}</span>
+                        </div>
+                    </td>
+                    <td class="py-4 px-2 text-right mono font-semibold">
+                        ${transaction.amount.toFixed(4)}
+                    </td>
+                    <td class="py-4 px-2 text-right mono font-semibold">
+                        $${transaction.price.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </td>
+                    <td class="py-4 px-2 text-right mono font-semibold">
+                        $${totalValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </td>
+                    <td class="py-4 px-2 text-center">
+                        <button onclick="removeTransaction(${index})" 
+                                class="bg-red-600 hover:bg-red-700 px-3 py-1 rounded text-sm transition-colors">
+                            Remove
+                        </button>
+                    </td>
+                `;
+                
+                tbody.appendChild(row);
+            });
+        }
+
+        // Initialize forms
+        function initializeForms() {
+            // Add holding form
+            document.getElementById('addHoldingForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                const cryptoSelect = document.getElementById('cryptoSelect');
+                const amount = parseFloat(document.getElementById('amountInput').value);
+                const purchasePrice = parseFloat(document.getElementById('purchasePriceInput').value);
+                const purchaseDate = document.getElementById('purchaseDateInput').value;
+                
+                if (!cryptoSelect.value || !amount || !purchasePrice || !purchaseDate) {
+                    showNotification('Please fill in all fields', 'error');
+                    return;
+                }
+                
+                // Get cryptocurrency data
+                const cryptoData = {
+                    bitcoin: { name: 'Bitcoin', symbol: 'BTC', category: 'Layer 1', tags: ['Store of Value'] },
+                    ethereum: { name: 'Ethereum', symbol: 'ETH', category: 'Smart Contract Platform', tags: ['Smart Contracts'] },
+                    solana: { name: 'Solana', symbol: 'SOL', category: 'Layer 1', tags: ['High Speed'] },
+                    cardano: { name: 'Cardano', symbol: 'ADA', category: 'Layer 1', tags: ['Proof of Stake'] },
+                    avalanche: { name: 'Avalanche', symbol: 'AVAX', category: 'Layer 1', tags: ['High Throughput'] },
+                    chainlink: { name: 'Chainlink', symbol: 'LINK', category: 'Oracle', tags: ['Oracle'] },
+                    polkadot: { name: 'Polkadot', symbol: 'DOT', category: 'Layer 1', tags: ['Interoperability'] },
+                    polygon: { name: 'Polygon', symbol: 'MATIC', category: 'Layer 2', tags: ['Scaling'] }
+                };
+                
+                const crypto = cryptoData[cryptoSelect.value];
+                
+                const newHolding = {
+                    id: cryptoSelect.value,
+                    name: crypto.name,
+                    symbol: crypto.symbol,
+                    amount: amount,
+                    purchasePrice: purchasePrice,
+                    purchaseDate: purchaseDate,
+                    category: crypto.category,
+                    tags: crypto.tags
+                };
+                
+                portfolio.push(newHolding);
+                localStorage.setItem('portfolio', JSON.stringify(portfolio));
+                
+                updatePortfolioSummary();
+                populateHoldingsTable();
+                updateAllocationChart();
+                hideAddHoldingModal();
+                showNotification('Holding added successfully', 'success');
+                
+                // Reset form
+                this.reset();
+            });
+            
+            // Add transaction form
+            document.getElementById('addTransactionForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                const type = document.getElementById('transactionType').value;
+                const cryptoSelect = document.getElementById('transactionCryptoSelect');
+                const amount = parseFloat(document.getElementById('transactionAmount').value);
+                const price = parseFloat(document.getElementById('transactionPrice').value);
+                const date = document.getElementById('transactionDate').value;
+                
+                if (!cryptoSelect.value || !amount || !price || !date) {
+                    showNotification('Please fill in all fields', 'error');
+                    return;
+                }
+                
+                // Get cryptocurrency data
+                const cryptoData = {
+                    bitcoin: { name: 'Bitcoin', symbol: 'BTC' },
+                    ethereum: { name: 'Ethereum', symbol: 'ETH' },
+                    solana: { name: 'Solana', symbol: 'SOL' },
+                    cardano: { name: 'Cardano', symbol: 'ADA' },
+                    avalanche: { name: 'Avalanche', symbol: 'AVAX' }
+                };
+                
+                const crypto = cryptoData[cryptoSelect.value];
+                
+                const newTransaction = {
+                    type: type,
+                    id: cryptoSelect.value,
+                    name: crypto.name,
+                    symbol: crypto.symbol,
+                    amount: amount,
+                    price: price,
+                    date: date
+                };
+                
+                transactions.push(newTransaction);
+                localStorage.setItem('transactions', JSON.stringify(transactions));
+                
+                populateTransactionTable();
+                hideAddTransactionModal();
+                showNotification('Transaction added successfully', 'success');
+                
+                // Reset form
+                this.reset();
+            });
+        }
+
+        // Modal functions
+        function showAddHoldingModal() {
+            document.getElementById('addHoldingModal').classList.add('show');
+        }
+
+        function hideAddHoldingModal() {
+            document.getElementById('addHoldingModal').classList.remove('show');
+        }
+
+        function showAddTransactionModal() {
+            document.getElementById('addTransactionModal').classList.add('show');
+        }
+
+        function hideAddTransactionModal() {
+            document.getElementById('addTransactionModal').classList.remove('show');
+        }
+
+        // Holding management functions
+        function editHolding(index) {
+            const holding = portfolio[index];
+            
+            // Fill the add holding form with existing data
+            document.getElementById('cryptoSelect').value = holding.id;
+            document.getElementById('amountInput').value = holding.amount;
+            document.getElementById('purchasePriceInput').value = holding.purchasePrice;
+            document.getElementById('purchaseDateInput').value = holding.purchaseDate;
+            
+            // Remove the holding and show modal
+            portfolio.splice(index, 1);
+            localStorage.setItem('portfolio', JSON.stringify(portfolio));
+            
+            updatePortfolioSummary();
+            populateHoldingsTable();
+            updateAllocationChart();
+            showAddHoldingModal();
+        }
+
+        function removeHolding(index) {
+            if (confirm('Are you sure you want to remove this holding?')) {
+                portfolio.splice(index, 1);
+                localStorage.setItem('portfolio', JSON.stringify(portfolio));
+                
+                updatePortfolioSummary();
+                populateHoldingsTable();
+                updateAllocationChart();
+                showNotification('Holding removed', 'success');
+            }
+        }
+
+        // Transaction management functions
+        function removeTransaction(index) {
+            if (confirm('Are you sure you want to remove this transaction?')) {
+                transactions.splice(index, 1);
+                localStorage.setItem('transactions', JSON.stringify(transactions));
+                
+                populateTransactionTable();
+                showNotification('Transaction removed', 'success');
+            }
+        }
+
+        // Sorting functions
+        function sortHoldings(criteria) {
+            if (criteria === 'value') {
+                portfolio.sort((a, b) => {
+                    const valueA = a.amount * (currentPrices[a.id] || a.purchasePrice);
+                    const valueB = b.amount * (currentPrices[b.id] || b.purchasePrice);
+                    return valueB - valueA;
+                });
+            } else if (criteria === 'change') {
+                portfolio.sort((a, b) => {
+                    const changeA = ((currentPrices[a.id] || a.purchasePrice) - a.purchasePrice) / a.purchasePrice;
+                    const changeB = ((currentPrices[b.id] || b.purchasePrice) - b.purchasePrice) / b.purchasePrice;
+                    return changeB - changeA;
+                });
+            }
+            
+            populateHoldingsTable();
+        }
+
+        // Export portfolio
+        function exportPortfolio() {
+            const data = {
+                portfolio: portfolio,
+                transactions: transactions,
+                exportDate: new Date().toISOString()
+            };
+            
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `portfolio-${new Date().toISOString().split('T')[0]}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            showNotification('Portfolio exported successfully', 'success');
+        }
+
+        // Notification function
+        function showNotification(message, type = 'info') {
+            const notification = document.createElement('div');
+            notification.className = `fixed top-20 right-4 z-50 p-4 rounded-lg text-white transition-all duration-300 transform translate-x-full`;
+            
+            switch (type) {
+                case 'success':
+                    notification.classList.add('bg-green-600');
+                    break;
+                case 'warning':
+                    notification.classList.add('bg-yellow-600');
+                    break;
+                case 'error':
+                    notification.classList.add('bg-red-600');
+                    break;
+                default:
+                    notification.classList.add('bg-blue-600');
+            }
+            
+            notification.textContent = message;
+            document.body.appendChild(notification);
+            
+            // Animate in
+            setTimeout(() => {
+                notification.classList.remove('translate-x-full');
+            }, 100);
+            
+            // Remove after 3 seconds
+            setTimeout(() => {
+                notification.classList.add('translate-x-full');
+                setTimeout(() => {
+                    document.body.removeChild(notification);
+                }, 300);
+            }, 3000);
+        }
+
+        // Make functions globally available
+        window.showAddHoldingModal = showAddHoldingModal;
+        window.hideAddHoldingModal = hideAddHoldingModal;
+        window.showAddTransactionModal = showAddTransactionModal;
+        window.hideAddTransactionModal = hideAddTransactionModal;
+        window.editHolding = editHolding;
+        window.removeHolding = removeHolding;
+        window.removeTransaction = removeTransaction;
+        window.sortHoldings = sortHoldings;
+        window.exportPortfolio = exportPortfolio;
+    </script>
+</body>
+</html>

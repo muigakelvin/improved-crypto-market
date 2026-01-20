@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Market Insights - CryptoTracker</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        * {
+            font-family: 'Inter', sans-serif;
+        }
+        .mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        .bg-gradient-crypto {
+            background: linear-gradient(135deg, #1a1d29 0%, #2d3748 100%);
+        }
+        .glass-effect {
+            background: rgba(45, 55, 72, 0.8);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .crypto-green { color: #00d395; }
+        .crypto-red { color: #ff6b6b; }
+        .crypto-blue { color: #3b82f6; }
+        .crypto-amber { color: #f59e0b; }
+        .hover-glow:hover {
+            box-shadow: 0 0 20px rgba(59, 130, 246, 0.3);
+            transform: translateY(-2px);
+            transition: all 0.3s ease;
+        }
+        .chart-container {
+            height: 400px;
+        }
+        .heatmap-cell {
+            transition: all 0.3s ease;
+        }
+        .heatmap-cell:hover {
+            transform: scale(1.05);
+            z-index: 10;
+        }
+        .sentiment-gauge {
+            width: 200px;
+            height: 200px;
+        }
+    </style>
+</head>
+<body class="bg-gradient-crypto text-white min-h-screen">
+    <!-- Navigation -->
+    <nav class="fixed top-0 w-full z-50 glass-effect">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0">
+                        <h1 class="text-2xl font-bold crypto-blue">CryptoTracker</h1>
+                    </div>
+                </div>
+                <div class="hidden md:block">
+                    <div class="ml-10 flex items-baseline space-x-4">
+                        <a href="index.html" class="text-gray-300 hover:text-white px-3 py-2 rounded-md text-sm font-medium transition-colors">Dashboard</a>
+                        <a href="coin-details.html" class="text-gray-300 hover:text-white px-3 py-2 rounded-md text-sm font-medium transition-colors">Markets</a>
+                        <a href="portfolio.html" class="text-gray-300 hover:text-white px-3 py-2 rounded-md text-sm font-medium transition-colors">Portfolio</a>
+                        <a href="market-insights.html" class="crypto-blue px-3 py-2 rounded-md text-sm font-medium">Insights</a>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <button onclick="refreshData()" class="bg-gray-700 hover:bg-gray-600 px-4 py-2 rounded-lg text-sm font-medium transition-colors">
+                        Refresh
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="pt-20 pb-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <!-- Page Header -->
+            <div class="mb-8">
+                <h2 class="text-4xl font-bold mb-4">Market Insights</h2>
+                <p class="text-xl text-gray-300">
+                    Comprehensive analysis of cryptocurrency market trends, sentiment, and performance metrics.
+                </p>
+            </div>
+
+            <!-- Market Overview -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
+                <!-- Fear & Greed Index -->
+                <div class="glass-effect rounded-xl p-6">
+                    <h3 class="text-xl font-bold mb-6">Fear & Greed Index</h3>
+                    <div class="flex flex-col items-center">
+                        <div id="fearGreedGauge" class="sentiment-gauge mb-4"></div>
+                        <div class="text-center">
+                            <div id="fearGreedValue" class="text-3xl font-bold crypto-green">72</div>
+                            <div id="fearGreedLabel" class="text-lg crypto-green">Greed</div>
+                            <div class="text-gray-400 text-sm mt-2">Updated: Just now</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Market Momentum -->
+                <div class="glass-effect rounded-xl p-6">
+                    <h3 class="text-xl font-bold mb-6">Market Momentum</h3>
+                    <div class="space-y-4">
+                        <div class="flex justify-between items-center">
+                            <span class="text-gray-400">Market Speed</span>
+                            <div class="flex items-center space-x-2">
+                                <div class="w-20 h-2 bg-gray-700 rounded-full overflow-hidden">
+                                    <div id="marketSpeedBar" class="h-full bg-green-500" style="width: 85%"></div>
+                                </div>
+                                <span class="mono font-semibold">85%</span>
+                            </div>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-gray-400">Market Volatility</span>
+                            <div class="flex items-center space-x-2">
+                                <div class="w-20 h-2 bg-gray-700 rounded-full overflow-hidden">
+                                    <div id="volatilityBar" class="h-full bg-yellow-500" style="width: 60%"></div>
+                                </div>
+                                <span class="mono font-semibold">60%</span>
+                            </div>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-gray-400">Trading Activity</span>
+                            <div class="flex items-center space-x-2">
+                                <div class="w-20 h-2 bg-gray-700 rounded-full overflow-hidden">
+                                    <div id="activityBar" class="h-full bg-blue-500" style="width: 92%"></div>
+                                </div>
+                                <span class="mono font-semibold">92%</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Market Statistics -->
+                <div class="glass-effect rounded-xl p-6">
+                    <h3 class="text-xl font-bold mb-6">Market Statistics</h3>
+                    <div class="space-y-4">
+                        <div class="flex justify-between items-center">
+                            <span class="text-gray-400">Total Market Cap</span>
+                            <span class="mono font-semibold">$3.13T</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-gray-400">24h Volume</span>
+                            <span class="mono font-semibold">$234.5B</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-gray-400">Bitcoin Dominance</span>
+                            <span class="mono font-semibold">57.1%</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-gray-400">Active Cryptocurrencies</span>
+                            <span class="mono font-semibold">19,188</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-gray-400">Active Markets</span>
+                            <span class="mono font-semibold">1,500+</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Market Heatmap -->
+            <div class="glass-effect rounded-xl p-6 mb-8">
+                <h3 class="text-2xl font-bold mb-6">Market Heatmap</h3>
+                <div id="marketHeatmap" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8 gap-2">
+                    <!-- Heatmap cells will be populated by JavaScript -->
+                </div>
+            </div>
+
+            <!-- Top Movers & Volume Leaders -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+                <!-- Top Gainers -->
+                <div class="glass-effect rounded-xl p-6">
+                    <h3 class="text-xl font-bold mb-6">Top Gainers (24h)</h3>
+                    <div id="topGainers" class="space-y-3">
+                        <!-- Content will be populated by JavaScript -->
+                    </div>
+                </div>
+
+                <!-- Top Losers -->
+                <div class="glass-effect rounded-xl p-6">
+                    <h3 class="text-xl font-bold mb-6">Top Losers (24h)</h3>
+                    <div id="topLosers" class="space-y-3">
+                        <!-- Content will be populated by JavaScript -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Volume Leaders & New ATH -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+                <!-- Volume Leaders -->
+                <div class="glass-effect rounded-xl p-6">
+                    <h3 class="text-xl font-bold mb-6">Volume Leaders</h3>
+                    <div id="volumeLeaders" class="space-y-3">
+                        <!-- Content will be populated by JavaScript -->
+                    </div>
+                </div>
+
+                <!-- New All-Time Highs -->
+                <div class="glass-effect rounded-xl p-6">
+                    <h3 class="text-xl font-bold mb-6">New All-Time Highs</h3>
+                    <div id="newATH" class="space-y-3">
+                        <!-- Content will be populated by JavaScript -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Market Analysis Charts -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+                <!-- Market Dominance Chart -->
+                <div class="glass-effect rounded-xl p-6">
+                    <h3 class="text-xl font-bold mb-6">Market Dominance</h3>
+                    <div id="dominanceChart" class="chart-container"></div>
+                </div>
+
+                <!-- Volatility Index Chart -->
+                <div class="glass-effect rounded-xl p-6">
+                    <h3 class="text-xl font-bold mb-6">Volatility Index</h3>
+                    <div id="volatilityChart" class="chart-container"></div>
+                </div>
+            </div>
+
+            <!-- Sector Performance -->
+            <div class="glass-effect rounded-xl p-6 mb-8">
+                <h3 class="text-2xl font-bold mb-6">Sector Performance</h3>
+                <div id="sectorChart" class="chart-container"></div>
+            </div>
+
+            <!-- Correlation Matrix -->
+            <div class="glass-effect rounded-xl p-6 mb-8">
+                <h3 class="text-2xl font-bold mb-6">Market Correlation Matrix</h3>
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead>
+                            <tr class="border-b border-gray-600">
+                                <th class="text-left py-3 px-2">Asset</th>
+                                <th class="text-center py-3 px-2">BTC</th>
+                                <th class="text-center py-3 px-2">ETH</th>
+                                <th class="text-center py-3 px-2">SOL</th>
+                                <th class="text-center py-3 px-2">ADA</th>
+                                <th class="text-center py-3 px-2">AVAX</th>
+                                <th class="text-center py-3 px-2">LINK</th>
+                            </tr>
+                        </thead>
+                        <tbody id="correlationMatrix">
+                            <!-- Correlation data will be populated by JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- News & Sentiment -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <!-- Latest News -->
+                <div class="glass-effect rounded-xl p-6">
+                    <h3 class="text-xl font-bold mb-6">Latest Crypto News</h3>
+                    <div id="cryptoNews" class="space-y-4">
+                        <!-- News items will be populated by JavaScript -->
+                    </div>
+                </div>
+
+                <!-- Social Sentiment -->
+                <div class="glass-effect rounded-xl p-6">
+                    <h3 class="text-xl font-bold mb-6">Social Sentiment</h3>
+                    <div class="space-y-6">
+                        <div>
+                            <div class="flex justify-between items-center mb-2">
+                                <span class="text-gray-400">Twitter Sentiment</span>
+                                <span class="crypto-green font-semibold">Bullish</span>
+                            </div>
+                            <div class="w-full h-2 bg-gray-700 rounded-full overflow-hidden">
+                                <div class="h-full bg-green-500" style="width: 78%"></div>
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <div class="flex justify-between items-center mb-2">
+                                <span class="text-gray-400">Reddit Sentiment</span>
+                                <span class="crypto-green font-semibold">Bullish</span>
+                            </div>
+                            <div class="w-full h-2 bg-gray-700 rounded-full overflow-hidden">
+                                <div class="h-full bg-green-500" style="width: 65%"></div>
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <div class="flex justify-between items-center mb-2">
+                                <span class="text-gray-400">YouTube Sentiment</span>
+                                <span class="crypto-amber font-semibold">Neutral</span>
+                            </div>
+                            <div class="w-full h-2 bg-gray-700 rounded-full overflow-hidden">
+                                <div class="h-full bg-yellow-500" style="width: 52%"></div>
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <div class="flex justify-between items-center mb-2">
+                                <span class="text-gray-400">Overall Sentiment</span>
+                                <span class="crypto-green font-semibold">Bullish</span>
+                            </div>
+                            <div class="w-full h-2 bg-gray-700 rounded-full overflow-hidden">
+                                <div class="h-full bg-green-500" style="width: 72%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-gray-900 py-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center">
+                <p class="text-gray-400">© 2025 CryptoTracker. Real-time cryptocurrency market data and portfolio management.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Market insights functionality
+        let fearGreedChart = null;
+        let dominanceChart = null;
+        let volatilityChart = null;
+        let sectorChart = null;
+
+        // Initialize the page
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeMarketInsights();
+            initializeCharts();
+            populateMarketData();
+            initializeHeatmap();
+        });
+
+        // Initialize market insights
+        function initializeMarketInsights() {
+            // Initialize Fear & Greed gauge
+            initFearGreedGauge();
+            
+            // Animate page elements
+            anime({
+                targets: '.glass-effect',
+                opacity: [0, 1],
+                translateY: [30, 0],
+                delay: anime.stagger(100),
+                duration: 800,
+                easing: 'easeOutQuart'
+            });
+        }
+
+        // Initialize Fear & Greed gauge
+        function initFearGreedGauge() {
+            const chartDom = document.getElementById('fearGreedGauge');
+            fearGreedChart = echarts.init(chartDom);
+            
+            const option = {
+                backgroundColor: 'transparent',
+                series: [{
+                    type: 'gauge',
+                    startAngle: 180,
+                    endAngle: 0,
+                    center: ['50%', '75%'],
+                    radius: '90%',
+                    min: 0,
+                    max: 100,
+                    splitNumber: 10,
+                    axisLine: {
+                        lineStyle: {
+                            width: 6,
+                            color: [
+                                [0.25, '#ff6b6b'],
+                                [0.5, '#f59e0b'],
+                                [0.75, '#3b82f6'],
+                                [1, '#10b981']
+                            ]
+                        }
+                    },
+                    pointer: {
+                        icon: 'path://M12.8,0.7l12,40.1H0.7L12.8,0.7z',
+                        length: '12%',
+                        width: 20,
+                        offsetCenter: [0, '-60%'],
+                        itemStyle: { color: 'auto' }
+                    },
+                    axisTick: {
+                        length: 12,
+                        lineStyle: { color: 'auto', width: 2 }
+                    },
+                    splitLine: {
+                        length: 20,
+                        lineStyle: { color: 'auto', width: 5 }
+                    },
+                    axisLabel: {
+                        color: '#464646',
+                        fontSize: 10,
+                        distance: -60,
+                        rotate: 'tangential',
+                        formatter: function (value) {
+                            if (value === 0) return 'Extreme Fear';
+                            if (value === 25) return 'Fear';
+                            if (value === 50) return 'Neutral';
+                            if (value === 75) return 'Greed';
+                            if (value === 100) return 'Extreme Greed';
+                            return '';
+                        }
+                    },
+                    title: {
+                        offsetCenter: [0, '-10%'],
+                        fontSize: 14,
+                        color: '#ffffff'
+                    },
+                    detail: {
+                        fontSize: 24,
+                        offsetCenter: [0, '-35%'],
+                        valueAnimation: true,
+                        formatter: function (value) {
+                            return Math.round(value) + '';
+                        },
+                        color: 'auto'
+                    },
+                    data: [{ value: 72, name: 'Fear & Greed Index' }]
+                }]
+            };
+            
+            fearGreedChart.setOption(option);
+        }
+
+        // Initialize charts
+        function initializeCharts() {
+            initDominanceChart();
+            initVolatilityChart();
+            initSectorChart();
+        }
+
+        // Initialize market dominance chart
+        function initDominanceChart() {
+            const chartDom = document.getElementById('dominanceChart');
+            dominanceChart = echarts.init(chartDom);
+            
+            const option = {
+                backgroundColor: 'transparent',
+                tooltip: {
+                    trigger: 'item',
+                    backgroundColor: 'rgba(45, 55, 72, 0.9)',
+                    borderColor: '#4a5568',
+                    textStyle: { color: '#ffffff' }
+                },
+                series: [{
+                    type: 'pie',
+                    radius: ['40%', '70%'],
+                    center: ['50%', '50%'],
+                    data: [
+                        { value: 57.1, name: 'Bitcoin', itemStyle: { color: '#f7931a' } },
+                        { value: 12.1, name: 'Ethereum', itemStyle: { color: '#627eea' } },
+                        { value: 4.8, name: 'Stablecoins', itemStyle: { color: '#00d395' } },
+                        { value: 26.0, name: 'Altcoins', itemStyle: { color: '#8b5cf6' } }
+                    ],
+                    emphasis: {
+                        itemStyle: {
+                            shadowBlur: 10,
+                            shadowOffsetX: 0,
+                            shadowColor: 'rgba(0, 0, 0, 0.5)'
+                        }
+                    },
+                    label: {
+                        color: '#ffffff',
+                        formatter: '{b}: {c}%'
+                    }
+                }]
+            };
+            
+            dominanceChart.setOption(option);
+        }
+
+        // Initialize volatility chart
+        function initVolatilityChart() {
+            const chartDom = document.getElementById('volatilityChart');
+            volatilityChart = echarts.init(chartDom);
+            
+            // Generate sample volatility data
+            const dates = [];
+            const volatilityData = [];
+            
+            for (let i = 30; i >= 0; i--) {
+                const date = new Date();
+                date.setDate(date.getDate() - i);
+                dates.push(date.toLocaleDateString());
+                
+                // Generate volatility between 30% and 90%
+                const volatility = 30 + Math.random() * 60;
+                volatilityData.push(volatility.toFixed(1));
+            }
+            
+            const option = {
+                backgroundColor: 'transparent',
+                grid: {
+                    left: '3%',
+                    right: '4%',
+                    bottom: '3%',
+                    containLabel: true
+                },
+                xAxis: {
+                    type: 'category',
+                    data: dates,
+                    axisLine: { lineStyle: { color: '#4a5568' } },
+                    axisLabel: { color: '#a0aec0', fontSize: 10 }
+                },
+                yAxis: {
+                    type: 'value',
+                    axisLine: { lineStyle: { color: '#4a5568' } },
+                    axisLabel: { color: '#a0aec0', formatter: '{value}%' },
+                    splitLine: { lineStyle: { color: '#2d3748' } }
+                },
+                series: [{
+                    type: 'line',
+                    data: volatilityData,
+                    smooth: true,
+                    lineStyle: { color: '#f59e0b', width: 3 },
+                    areaStyle: {
+                        color: {
+                            type: 'linear',
+                            x: 0, y: 0, x2: 0, y2: 1,
+                            colorStops: [
+                                { offset: 0, color: 'rgba(245, 158, 11, 0.3)' },
+                                { offset: 1, color: 'rgba(245, 158, 11, 0.1)' }
+                            ]
+                        }
+                    },
+                    symbol: 'none'
+                }],
+                tooltip: {
+                    trigger: 'axis',
+                    backgroundColor: 'rgba(45, 55, 72, 0.9)',
+                    borderColor: '#4a5568',
+                    textStyle: { color: '#ffffff' },
+                    formatter: function(params) {
+                        return `${params[0].axisValue}<br/>Volatility: ${params[0].value}%`;
+                    }
+                }
+            };
+            
+            volatilityChart.setOption(option);
+        }
+
+        // Initialize sector chart
+        function initSectorChart() {
+            const chartDom = document.getElementById('sectorChart');
+            sectorChart = echarts.init(chartDom);
+            
+            const option = {
+                backgroundColor: 'transparent',
+                grid: {
+                    left: '3%',
+                    right: '4%',
+                    bottom: '3%',
+                    containLabel: true
+                },
+                xAxis: {
+                    type: 'category',
+                    data: ['Layer 1', 'DeFi', 'Stablecoins', 'Meme Coins', 'Layer 2', 'NFTs', 'Gaming', 'AI'],
+                    axisLine: { lineStyle: { color: '#4a5568' } },
+                    axisLabel: { color: '#a0aec0', rotate: 45 }
+                },
+                yAxis: {
+                    type: 'value',
+                    axisLine: { lineStyle: { color: '#4a5568' } },
+                    axisLabel: { color: '#a0aec0', formatter: '{value}%' },
+                    splitLine: { lineStyle: { color: '#2d3748' } }
+                },
+                series: [{
+                    type: 'bar',
+                    data: [
+                        { value: 3.2, itemStyle: { color: '#10b981' } },
+                        { value: 1.8, itemStyle: { color: '#3b82f6' } },
+                        { value: -0.2, itemStyle: { color: '#ff6b6b' } },
+                        { value: 8.9, itemStyle: { color: '#10b981' } },
+                        { value: 2.1, itemStyle: { color: '#10b981' } },
+                        { value: -1.4, itemStyle: { color: '#ff6b6b' } },
+                        { value: 4.5, itemStyle: { color: '#10b981' } },
+                        { value: 6.7, itemStyle: { color: '#10b981' } }
+                    ],
+                    barWidth: '60%'
+                }],
+                tooltip: {
+                    trigger: 'axis',
+                    backgroundColor: 'rgba(45, 55, 72, 0.9)',
+                    borderColor: '#4a5568',
+                    textStyle: { color: '#ffffff' },
+                    formatter: function(params) {
+                        const value = parseFloat(params[0].value);
+                        const sign = value >= 0 ? '+' : '';
+                        return `${params[0].axisValue}<br/>Performance: ${sign}${value}%`;
+                    }
+                }
+            };
+            
+            sectorChart.setOption(option);
+        }
+
+        // Populate market data
+        function populateMarketData() {
+            populateTopMovers();
+            populateVolumeLeaders();
+            populateNewATH();
+            populateCorrelationMatrix();
+            populateNews();
+        }
+
+        // Populate top movers
+        function populateTopMainers() {
+            const topGainers = [
+                { name: 'Dogecoin', symbol: 'DOGE', price: 0.34, change: 15.23 },
+                { name: 'Solana', symbol: 'SOL', price: 198.45, change: 12.78 },
+                { name: 'Cardano', symbol: 'ADA', price: 0.76, change: 7.45 },
+                { name: 'Avalanche', symbol: 'AVAX', price: 45.67, change: 7.89 },
+                { name: 'Chainlink', symbol: 'LINK', price: 21.34, change: 6.54 }
+            ];
+            
+            const container = document.getElementById('topGainers');
+            container.innerHTML = topGainers.map(coin => `
+                <div class="flex items-center justify-between p-3 bg-gray-800 rounded-lg hover-glow">
+                    <div class="flex items-center space-x-3">
+                        <div class="w-8 h-8 bg-gray-600 rounded-full flex items-center justify-center text-xs font-bold">
+                            ${coin.symbol.substring(0, 2)}
+                        </div>
+                        <div>
+                            <div class="font-semibold">${coin.name}</div>
+                            <div class="text-gray-400 text-sm">${coin.symbol}</div>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <div class="mono font-semibold">$${coin.price.toFixed(2)}</div>
+                        <div class="crypto-green text-sm mono">+${coin.change.toFixed(2)}%</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Populate top losers
+        function populateTopLosers() {
+            const topLosers = [
+                { name: 'XRP', symbol: 'XRP', price: 0.89, change: -2.34 },
+                { name: 'BNB', symbol: 'BNB', price: 612.34, change: -1.23 },
+                { name: 'Litecoin', symbol: 'LTC', price: 98.76, change: -0.89 },
+                { name: 'Tether', symbol: 'USDT', price: 1.00, change: -0.02 },
+                { name: 'Polygon', symbol: 'MATIC', price: 1.23, change: -0.45 }
+            ];
+            
+            const container = document.getElementById('topLosers');
+            container.innerHTML = topLosers.map(coin => `
+                <div class="flex items-center justify-between p-3 bg-gray-800 rounded-lg hover-glow">
+                    <div class="flex items-center space-x-3">
+                        <div class="w-8 h-8 bg-gray-600 rounded-full flex items-center justify-center text-xs font-bold">
+                            ${coin.symbol.substring(0, 2)}
+                        </div>
+                        <div>
+                            <div class="font-semibold">${coin.name}</div>
+                            <div class="text-gray-400 text-sm">${coin.symbol}</div>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <div class="mono font-semibold">$${coin.price.toFixed(2)}</div>
+                        <div class="crypto-red text-sm mono">${coin.change.toFixed(2)}%</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Populate volume leaders
+        function populateVolumeLeaders() {
+            const volumeLeaders = [
+                { name: 'Bitcoin', symbol: 'BTC', volume: 45.67, change: 2.34 },
+                { name: 'Ethereum', symbol: 'ETH', volume: 23.45, change: 1.87 },
+                { name: 'Tether', symbol: 'USDT', volume: 65.43, change: 0.01 },
+                { name: 'Solana', symbol: 'SOL', volume: 3.46, change: 4.56 },
+                { name: 'XRP', symbol: 'XRP', volume: 2.35, change: -2.34 }
+            ];
+            
+            const container = document.getElementById('volumeLeaders');
+            container.innerHTML = volumeLeaders.map(coin => `
+                <div class="flex items-center justify-between p-3 bg-gray-800 rounded-lg hover-glow">
+                    <div class="flex items-center space-x-3">
+                        <div class="w-8 h-8 bg-gray-600 rounded-full flex items-center justify-center text-xs font-bold">
+                            ${coin.symbol.substring(0, 2)}
+                        </div>
+                        <div>
+                            <div class="font-semibold">${coin.name}</div>
+                            <div class="text-gray-400 text-sm">${coin.symbol}</div>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <div class="mono font-semibold">$${coin.volume.toFixed(1)}B</div>
+                        <div class="${coin.change >= 0 ? 'crypto-green' : 'crypto-red'} text-sm mono">
+                            ${coin.change >= 0 ? '+' : ''}${coin.change.toFixed(2)}%
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Populate new ATH
+        function populateNewATH() {
+            const newATH = [
+                { name: 'Bitcoin', symbol: 'BTC', price: 84367.24, ath: 69000 },
+                { name: 'Ethereum', symbol: 'ETH', price: 3245.67, ath: 4878 },
+                { name: 'Solana', symbol: 'SOL', price: 198.45, ath: 259 },
+                { name: 'Cardano', symbol: 'ADA', price: 0.76, ath: 3.10 },
+                { name: 'Dogecoin', symbol: 'DOGE', price: 0.34, ath: 0.74 }
+            ];
+            
+            const container = document.getElementById('newATH');
+            container.innerHTML = newATH.map(coin => `
+                <div class="flex items-center justify-between p-3 bg-gray-800 rounded-lg hover-glow">
+                    <div class="flex items-center space-x-3">
+                        <div class="w-8 h-8 bg-gray-600 rounded-full flex items-center justify-center text-xs font-bold">
+                            ${coin.symbol.substring(0, 2)}
+                        </div>
+                        <div>
+                            <div class="font-semibold">${coin.name}</div>
+                            <div class="text-gray-400 text-sm">${coin.symbol}</div>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <div class="mono font-semibold crypto-green">NEW ATH!</div>
+                        <div class="mono font-semibold">$${coin.price.toFixed(2)}</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Initialize market heatmap
+        function initializeHeatmap() {
+            const heatmapData = [
+                { name: 'BTC', change: 2.34, marketCap: 1843 },
+                { name: 'ETH', change: 1.87, marketCap: 389 },
+                { name: 'SOL', change: 4.56, marketCap: 76 },
+                { name: 'ADA', change: 1.23, marketCap: 54 },
+                { name: 'AVAX', change: 3.45, marketCap: 32 },
+                { name: 'LINK', change: 2.89, marketCap: 21 },
+                { name: 'DOT', change: 1.67, marketCap: 18 },
+                { name: 'MATIC', change: 2.45, marketCap: 19 },
+                { name: 'UNI', change: 1.15, marketCap: 3.6 },
+                { name: 'AAVE', change: 4.12, marketCap: 3.1 },
+                { name: 'DOGE', change: 6.78, marketCap: 43 },
+                { name: 'XRP', change: -2.34, marketCap: 65 },
+                { name: 'LTC', change: -0.89, marketCap: 17 },
+                { name: 'ATOM', change: 2.11, marketCap: 2.9 },
+                { name: 'VET', change: 3.21, marketCap: 15 },
+                { name: 'FIL', change: 2.67, marketCap: 14 }
+            ];
+            
+            const container = document.getElementById('marketHeatmap');
+            container.innerHTML = heatmapData.map(coin => {
+                const changeClass = coin.change >= 0 ? 'crypto-green' : 'crypto-red';
+                const bgColor = coin.change >= 0 ? 
+                    `rgba(0, 211, 149, ${Math.min(Math.abs(coin.change) / 10, 1)})` :
+                    `rgba(255, 107, 107, ${Math.min(Math.abs(coin.change) / 10, 1)})`;
+                
+                return `
+                    <div class="heatmap-cell p-3 rounded-lg cursor-pointer" 
+                         style="background-color: ${bgColor};"
+                         onclick="viewCoinDetails('${coin.name.toLowerCase()}')">
+                        <div class="text-center">
+                            <div class="font-bold text-sm">${coin.name}</div>
+                            <div class="text-xs text-gray-300 mb-1">$${coin.marketCap}B</div>
+                            <div class="${changeClass} text-xs mono font-semibold">
+                                ${coin.change >= 0 ? '+' : ''}${coin.change.toFixed(2)}%
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Populate correlation matrix
+        function populateCorrelationMatrix() {
+            const coins = ['Bitcoin', 'Ethereum', 'Solana', 'Cardano', 'Avalanche', 'Chainlink'];
+            const symbols = ['BTC', 'ETH', 'SOL', 'ADA', 'AVAX', 'LINK'];
+            
+            // Generate correlation matrix data
+            const correlationData = [];
+            coins.forEach((coin, i) => {
+                const row = { name: coin, symbol: symbols[i] };
+                symbols.forEach((symbol, j) => {
+                    if (i === j) {
+                        row[symbol] = 1.0;
+                    } else {
+                        // Generate correlation between -0.8 and 0.9
+                        row[symbol] = (Math.random() * 1.7 - 0.8).toFixed(2);
+                    }
+                });
+                correlationData.push(row);
+            });
+            
+            const tbody = document.getElementById('correlationMatrix');
+            tbody.innerHTML = correlationData.map(row => `
+                <tr class="border-b border-gray-700">
+                    <td class="py-3 px-2 font-semibold">${row.name}</td>
+                    ${symbols.map(symbol => {
+                        const value = parseFloat(row[symbol]);
+                        const colorClass = value > 0.5 ? 'crypto-green' : value < -0.2 ? 'crypto-red' : 'text-gray-400';
+                        return `<td class="py-3 px-2 text-center mono font-semibold ${colorClass}">${value}</td>`;
+                    }).join('')}
+                </tr>
+            `).join('');
+        }
+
+        // Populate news
+        function populateNews() {
+            const newsItems = [
+                {
+                    title: 'Bitcoin Surges Past $84,000 as Institutional Interest Grows',
+                    source: 'CryptoNews',
+                    time: '2 hours ago',
+                    sentiment: 'positive'
+                },
+                {
+                    title: 'Ethereum 2.0 Staking Reaches New All-Time High',
+                    source: 'BlockchainDaily',
+                    time: '4 hours ago',
+                    sentiment: 'positive'
+                },
+                {
+                    title: 'Solana Network Experiences Brief Congestion, Transactions Slow',
+                    source: 'CryptoInsider',
+                    time: '6 hours ago',
+                    sentiment: 'negative'
+                },
+                {
+                    title: 'Major Bank Announces Cryptocurrency Trading Services',
+                    source: 'FinanceToday',
+                    time: '8 hours ago',
+                    sentiment: 'positive'
+                },
+                {
+                    title: 'DeFi Protocol Launches Revolutionary Yield Farming Feature',
+                    source: 'DeFiNews',
+                    time: '12 hours ago',
+                    sentiment: 'positive'
+                }
+            ];
+            
+            const container = document.getElementById('cryptoNews');
+            container.innerHTML = newsItems.map(item => {
+                const sentimentColor = item.sentiment === 'positive' ? 'crypto-green' : 
+                                     item.sentiment === 'negative' ? 'crypto-red' : 'crypto-amber';
+                const sentimentIcon = item.sentiment === 'positive' ? '📈' : 
+                                    item.sentiment === 'negative' ? '📉' : '📊';
+                
+                return `
+                    <div class="p-4 bg-gray-800 rounded-lg hover-glow cursor-pointer">
+                        <div class="flex items-start space-x-3">
+                            <div class="text-2xl">${sentimentIcon}</div>
+                            <div class="flex-1">
+                                <h4 class="font-semibold mb-1">${item.title}</h4>
+                                <div class="flex items-center space-x-4 text-sm text-gray-400">
+                                    <span>${item.source}</span>
+                                    <span>•</span>
+                                    <span>${item.time}</span>
+                                    <span class="${sentimentColor}">${item.sentiment}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Refresh data
+        function refreshData() {
+            // Simulate data refresh
+            showNotification('Market data refreshed', 'success');
+            
+            // Update Fear & Greed Index
+            const newValue = Math.floor(Math.random() * 30) + 60; // 60-90 range
+            document.getElementById('fearGreedValue').textContent = newValue;
+            
+            if (newValue >= 75) {
+                document.getElementById('fearGreedLabel').textContent = 'Extreme Greed';
+                document.getElementById('fearGreedLabel').className = 'text-lg crypto-green';
+            } else {
+                document.getElementById('fearGreedLabel').textContent = 'Greed';
+                document.getElementById('fearGreedLabel').className = 'text-lg crypto-green';
+            }
+            
+            // Update gauge
+            fearGreedChart.setOption({
+                series: [{
+                    data: [{ value: newValue, name: 'Fear & Greed Index' }]
+                }]
+            });
+            
+            // Re-populate market data
+            populateMarketData();
+            initializeHeatmap();
+        }
+
+        // View coin details
+        function viewCoinDetails(coinId) {
+            // Store selected coin and navigate to details page
+            const coinData = {
+                id: coinId,
+                name: coinId.charAt(0).toUpperCase() + coinId.slice(1),
+                symbol: coinId.toUpperCase().substring(0, 3)
+            };
+            
+            localStorage.setItem('selectedCoin', JSON.stringify(coinData));
+            window.location.href = 'coin-details.html';
+        }
+
+        // Notification function
+        function showNotification(message, type = 'info') {
+            const notification = document.createElement('div');
+            notification.className = `fixed top-20 right-4 z-50 p-4 rounded-lg text-white transition-all duration-300 transform translate-x-full`;
+            
+            switch (type) {
+                case 'success':
+                    notification.classList.add('bg-green-600');
+                    break;
+                case 'warning':
+                    notification.classList.add('bg-yellow-600');
+                    break;
+                case 'error':
+                    notification.classList.add('bg-red-600');
+                    break;
+                default:
+                    notification.classList.add('bg-blue-600');
+            }
+            
+            notification.textContent = message;
+            document.body.appendChild(notification);
+            
+            // Animate in
+            setTimeout(() => {
+                notification.classList.remove('translate-x-full');
+            }, 100);
+            
+            // Remove after 3 seconds
+            setTimeout(() => {
+                notification.classList.add('translate-x-full');
+                setTimeout(() => {
+                    document.body.removeChild(notification);
+                }, 300);
+            }, 3000);
+        }
+
+        // Make functions globally available
+        window.refreshData = refreshData;
+        window.viewCoinDetails = viewCoinDetails;
+    </script>
+</body>
+</html>
